@@ -105,6 +105,7 @@ export interface DoneExercise {
 }
 
 export interface Workout {
+  practiceDay?: string
   id: string
   name: string
   routineId: string | null

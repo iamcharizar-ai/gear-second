@@ -83,6 +83,7 @@ export function planFor(
   repMin: number | null,
   repMax: number | null,
   prev: DoneSet[] | null,
+  increment = INCREMENT_KG,
 ): Plan {
   const n = Math.max(setsWanted, 1)
   const range = repMin != null && repMax != null
@@ -98,7 +99,7 @@ export function planFor(
   }
 
   const at = (i: number) => prev[Math.min(i, prev.length - 1)]
-  const allTop = range && prev.every((s) => s.reps >= (repMax as number))
+  const allTop = range && prev.length >= n && prev.every((s) => s.reps >= (repMax as number))
 
   if (type === 'duration') {
     return { targets: Array.from({ length: n }, (_, i) => ({ kg: '', reps: String(at(i).reps) })), hint: 'Hold longer than last time', up: false }
@@ -115,17 +116,18 @@ export function planFor(
 
   const kgs = prev.map((s) => s.kg ?? 0)
   const top = type === 'assisted' ? Math.min(...kgs) : Math.max(...kgs)
-  if (allTop) {
-    const kg = type === 'assisted' ? Math.max(0, top - INCREMENT_KG) : top + INCREMENT_KG
+  if (allTop && increment > 0 && kgs.every(k => k === top) && !(type === 'assisted' && top === 0)) {
+    const kg = type === 'assisted' ? Math.max(0, top - increment) : top + increment
     return {
       targets: Array.from({ length: n }, () => ({ kg: fmtKg(kg), reps: String(repMin) })),
-      hint: `${type === 'assisted' ? 'Less assistance' : `+${INCREMENT_KG} kg`}: you hit ${repMax} on every set`,
+      hint: `${type === 'assisted' ? 'Less assistance' : `+${increment} kg`}: you hit ${repMax} on every set`,
       up: true,
     }
   }
   return {
     targets: Array.from({ length: n }, (_, i) => ({ kg: fmtKg(at(i).kg ?? top), reps: String(at(i).reps) })),
-    hint: range ? `Same load, beat last time's reps (aim for ${repMax})` : null,
+    hint: !range ? null : prev.length < n ? 'Complete the full set count before increasing the load'
+      : allTop ? 'Keep the recorded loads for each set' : `Keep the load · work toward ${repMax} clean reps`,
     up: false,
   }
 }

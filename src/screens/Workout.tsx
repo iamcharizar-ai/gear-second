@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { MUSCLE_LABEL } from '../data/exercises'
 import { blankExercise, discardWorkout, exerciseById, finishWorkout, getState, updateActive, useStore } from '../lib/store'
+import { stepFor, saveStep, steps } from '../lib/steps'
 import { fmtSetShort, planFor, previousSets, type Plan } from '../lib/stats'
 import { linkNext, move, normalize, remove, supersetLabels, unlink } from '../lib/supersets'
 import type { DoneSet, Exercise, LiveExercise, LiveSet } from '../lib/types'
@@ -186,7 +187,9 @@ const ExerciseCard = memo(function ExerciseCard({
 }) {
   const [menu, setMenu] = useState(false)
   const [noteOpen, setNoteOpen] = useState(Boolean(ex.note))
-  const plan: Plan = useMemo(() => planFor(def.type, ex.sets.length, ex.repMin, ex.repMax, prev), [def.type, ex.sets.length, ex.repMin, ex.repMax, prev])
+  const [adjustment, setAdjustment] = useState({ id: def.id, kg: stepFor(def.id) })
+  const step = adjustment.id === def.id ? adjustment.kg : stepFor(def.id)
+  const plan: Plan = useMemo(() => planFor(def.type, ex.sets.length, ex.repMin, ex.repMax, prev, step), [def.type, ex.sets.length, ex.repMin, ex.repMax, prev, step])
   const hasKg = def.type !== 'bodyweight' && def.type !== 'duration'
   const kgHead = def.type === 'weighted' ? '+KG' : def.type === 'assisted' ? '-KG' : 'KG'
   const repHead = def.type === 'duration' ? 'SEC' : 'REPS'
@@ -199,7 +202,10 @@ const ExerciseCard = memo(function ExerciseCard({
     const t = plan.targets[Math.min(i, plan.targets.length - 1)]
     let kg = t.kg, reps = t.reps
     let gotKg = false, gotReps = false
+    // A changed target (e.g. a back-off set) wins over the previous row.
     for (let j = i - 1; j >= 0 && !(gotKg && gotReps); j--) {
+      if (t.kg !== plan.targets[j].kg) gotKg = true
+      if (t.reps !== plan.targets[j].reps) gotReps = true
       const s = ex.sets[j]
       if (!gotKg && s.kg !== '') { kg = s.kg; gotKg = true }
       if (!gotReps && s.reps !== '') { reps = s.reps; gotReps = true }
@@ -275,6 +281,13 @@ const ExerciseCard = memo(function ExerciseCard({
         />
       )}
 
+      {hasKg && <label className="step-choice">Load change
+        <select value={step} onChange={e => {
+          const kg = Number(e.target.value)
+          saveStep(def.id,kg)
+          setAdjustment({id:def.id,kg})
+        }}>{steps.map(n => <option key={n} value={n}>{n ? n + ' kg' : 'Hold load'}</option>)}</select>
+      </label>}
       {plan.hint && <p className={`hint ${plan.up ? 'up' : ''}`}>{plan.up && <ArrowUp size={18} strokeWidth={2.5} aria-hidden="true" />} {plan.hint}</p>}
 
       <div className={`sets ${hasKg ? '' : 'no-kg'}`} role="table" aria-label={`${def.name} sets`}>

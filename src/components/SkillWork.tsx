@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { targetFor } from '../arbor-core/coach.ts'
-import { dayISO, practicedOn, valueOf } from '../arbor-core/model.ts'
+import { practiceDate } from '../arbor-core/day.ts'
+import { practicedOn, valueOf } from '../arbor-core/model.ts'
 import { ensurePlanPublished, gymSkillsToday, logSkill, useStore, useSync } from '../lib/store'
 
 /**
@@ -15,10 +16,10 @@ export function SkillWork() {
   const sync = useSync()
   const skills = gymSkillsToday(s)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
-  const day = dayISO()
+  const day = practiceDate()
 
   // Freeze today's plan once we know no other device has, so every app agrees on it.
-  useEffect(() => { ensurePlanPublished() }, [sync.status])
+  useEffect(() => { ensurePlanPublished() }, [sync.status, day])
 
   if (!skills.length) return null
   return (

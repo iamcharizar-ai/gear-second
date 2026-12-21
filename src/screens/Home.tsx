@@ -2,13 +2,16 @@ import { useEffect, useState } from 'react'
 import { Check, ChevronRight, Dumbbell, Pencil, Play, Plus, X } from 'lucide-react'
 import { supersetLabels } from '../lib/supersets'
 import { exerciseById, gymSkillsToday, startWorkout, todaysRoutine, useStore, useSync } from '../lib/store'
+import { practiceDate } from '../arbor-core/day.ts'
 import { dayISO } from '../arbor-core/model.ts'
-import { fmtDuration, weekStart } from '../lib/stats'
+import './brief.css'
+import { stepFor } from '../lib/steps'
+import { fmtDuration, weekStart, planFor, fmtSetShort } from '../lib/stats'
 import { muscleSetsIn } from '../lib/insights'
 import { confirmDialog } from '../lib/confirm'
 import { MuscleOverview } from '../components/MuscleOverview'
 import { RewardIcon } from '../components/RewardIcon'
-import { cleanName, REWARDS } from '../data/rewards'
+import { cleanName } from '../data/rewards'
 
 export function Home({
   onOpenWorkout,
@@ -24,12 +27,21 @@ export function Home({
   const last = s.workouts[0]
   const sync = useSync()
   const today = todaysRoutine(s)
-  const doneToday = s.workouts.some((w) => dayISO(new Date(w.finishedAt)) === dayISO())
+  const doneToday = s.workouts.some((w) => (w.practiceDay ?? dayISO(new Date(w.finishedAt))) === practiceDate())
   const skills = gymSkillsToday(s)
   // weekly split in calendar order starting Monday, then everything else
   const order = (r: { day?: number }) => (r.day == null ? 99 : (r.day + 6) % 7)
   const routines = s.routines.slice().sort((a, b) => order(a) - order(b))
 
+  const [expanded, expand] = useState(false)
+  const brief = (today?.items ?? []).map(item => {
+    const def = exerciseById(item.exerciseId,s)
+    const history = s.workouts.flatMap(w => w.exercises.filter(e => e.exerciseId === def.id && e.sets.length)).slice(0,3)
+    const prev = history[0]?.sets ?? null
+    const plan = planFor(def.type,item.sets,item.repMin,item.repMax,prev,stepFor(def.id))
+    const same = history.length === 3 && history.every(e => JSON.stringify(e.sets.map(t=>[t.kg,t.reps])) === JSON.stringify(prev?.map(t=>[t.kg,t.reps])))
+    return { item, def, prev, plan, same }
+  })
   const [previewId, setPreviewId] = useState<string | null>(null)
   const preview = previewId ? s.routines.find((r) => r.id === previewId) ?? null : null
   useEffect(() => {
@@ -70,7 +82,7 @@ export function Home({
             <RewardIcon routineId={today.id} size={48} />
             <span>
               <h3>{cleanName(today.name)}</h3>
-              {REWARDS[today.id] && <small className="muted">Earns {REWARDS[today.id].name}, one of seven in the Pokedex's training kit</small>}
+              <small className="muted">{doneToday ? 'Training logged today' : 'Finish to power up your Pokémon'}</small>
             </span>
           </button>
           <p>{today.items.length} exercises · {today.items.reduce((n, it) => n + it.sets, 0)} sets{skills.length ? ` · + ${skills.map((k) => k.name).join(', ')}` : ''}</p>
@@ -80,6 +92,18 @@ export function Home({
         </section>
       )}
 
+      {!s.active && brief.length > 0 && <section className="brief">
+        <button onClick={() => expand(!expanded)} aria-expanded={expanded}>
+          <span>Session brief <small>{brief.filter(b=>b.plan.up).length} load changes · {brief.filter(b=>b.same).length} repeats</small></span>
+          {expanded ? '−' : '+'}
+        </button>
+        {brief.filter(b=>expanded || b.plan.up || b.same).map(({item,def,prev,plan,same}) =>
+          <div key={item.uid}><b>{def.name}</b>
+            <small>{prev ? 'Last · '+prev.map(t=>fmtSetShort(def.type,t)).join(' / ') : 'First session'}</small>
+            {same && <small>Same sets three sessions running</small>}
+            <p>{plan.up ? 'Next · '+plan.targets[0].kg+' kg · ' : ''}{plan.hint ?? 'Record a baseline'}</p>
+          </div>)}
+      </section>}
       <button type="button" className="btn wide" onClick={() => start(null)}>
         <Plus size={18} strokeWidth={2.75} aria-hidden="true" /> Start empty workout
       </button>

@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react'
 import { LIBRARY } from '../data/exercises'
 import { RETIRED_SEEDS, SEED_ROUTINES, SEED_VERSION } from '../data/templates'
 import { createLedger, type LedgerStatus } from '../arbor-core/ledger.ts'
+import { practiceDate } from '../arbor-core/day.ts'
 import { emptyArbor, foldArbor, dayISO, type ArborState, type LedgerEvent } from '../arbor-core/model.ts'
 import { planFor } from '../arbor-core/coach.ts'
 import { cleanName } from '../data/rewards'
@@ -174,7 +175,7 @@ function publishWorkout(w: Workout) {
   ledger.emit(
     'workout',
     { type: w.name, at: w.finishedAt, session: JSON.stringify(lifeOsSummary(w)), gear: JSON.stringify(w), lib: JSON.stringify(libraryOf(w)) },
-    dayISO(new Date(w.finishedAt)),
+    w.practiceDay ?? dayISO(new Date(w.finishedAt)),
   )
   write(K.published, [...new Set([...read<string[]>(K.published, []), w.id])])
 }
@@ -351,6 +352,7 @@ export function finishWorkout(): Workout | null {
     routineId: a.routineId,
     startedAt: a.startedAt,
     finishedAt: new Date().toISOString(),
+    practiceDay: practiceDate(),
     note: a.note.trim(),
     exercises,
   }
@@ -367,21 +369,21 @@ export function deleteWorkout(id: string) {
   ledger.emit('workout_delete', { id })
   // If that was the only session of its day, un-tick the day in Life OS too.
   if (w) {
-    const day = dayISO(new Date(w.finishedAt))
-    if (!state.workouts.some((x) => dayISO(new Date(x.finishedAt)) === day)) ledger.emit('workout_clear', {}, day)
+    const day = w.practiceDay ?? dayISO(new Date(w.finishedAt))
+    if (!state.workouts.some((x) => (x.practiceDay ?? dayISO(new Date(x.finishedAt))) === day)) ledger.emit('workout_clear', {}, day)
   }
 }
 
 // ── Arbor add-ons ───────────────────────────────────────────────────────────
 /** Skills the coach wants practised in the gym today. Publishes the plan if no device has yet. */
 export function gymSkillsToday(s: State = state) {
-  const day = dayISO()
+  const day = practiceDate()
   const { plan } = planFor(SKILLS, s.arbor, day, gymDayOf(s))
   return plan.gym.map((id) => SKILL_BY_ID.get(id)).filter((x): x is NonNullable<typeof x> => Boolean(x))
 }
 
 export function ensurePlanPublished() {
-  const day = dayISO()
+  const day = practiceDate()
   const { plan, frozen } = planFor(SKILLS, state.arbor, day, gymDayOf(state))
   if (frozen || sync.status !== 'live') return // wait until we know nobody else already published one
   const ev = ledger.emit('plan', { morning: JSON.stringify(plan.morning), gym: JSON.stringify(plan.gym) }, day)
@@ -397,7 +399,7 @@ export function logSkill(skillId: string, done: boolean, value?: number) {
     payload.value = value
     payload.kind = skill.unit ? 'cur' : 'lvl'
   }
-  const ev = ledger.emit('skill', payload)
+  const ev = ledger.emit('skill', payload, practiceDate())
   set({ arbor: foldArbor(state.arbor, [ev]) })
 }
 

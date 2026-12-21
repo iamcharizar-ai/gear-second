@@ -1,0 +1,8 @@
+.brief{background:#19232c;color:#fff;border:3px solid #10151b;box-shadow:4px 4px #10151b;padding:14px;margin:14px 0 20px}
+.brief button,.step-choice{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;font-weight:800}
+.brief button{color:#c9ff6a;font-size:19px;background:none;border:none;padding:0}
+.brief small{display:block;font-size:13px;color:#c5d3df;margin:4px 0}
+.brief div{padding:12px 0 4px;border-top:1px solid #465561;margin-top:12px}
+.brief p{font-size:14px;margin:6px 0;color:#c9ff6a}
+.step-choice{font-size:13px;padding:6px 0}
+.step-choice select{padding:7px;border:2px solid;background:#fff;color:#10151b;font-weight:700}
