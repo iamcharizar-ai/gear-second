@@ -1,26 +1,17 @@
-import { memo } from 'react'
-import { BACK, FRONT, HEAD, OUTLINE, VIEW_H, VIEW_W, linePath, mirrorPts, smooth, type Region } from '../lib/anatomy'
-import { BODY, INK } from '../lib/theme'
+import { memo, useState } from 'react'
 import { MUSCLE_LABEL } from '../data/exercises'
+import { BACK, FRONT } from '../lib/anatomy'
 import type { Muscle } from '../lib/types'
 
-// Paths are static: build them once at module load.
-const OUT = smooth(OUTLINE, 0.4)
-const HEAD_D = smooth(HEAD)
-const build = (regions: Region[]) =>
-  regions.map((r) => ({
-    muscle: r.muscle,
-    d: [smooth(r.pts), smooth(mirrorPts(r.pts))],
-    lines: (r.lines ?? []).flatMap((l) => [linePath(l), linePath(l.map(([x, y]) => [VIEW_W - x, y] as [number, number]))]),
-  }))
-const FRONT_P = build(FRONT)
-const BACK_P = build(BACK)
-const GAP = 24
+const FIGURES = [
+  { side: 'Front', x: -188, diagram: FRONT },
+  { side: 'Back', x: 530, diagram: BACK },
+] as const
 
-/**
- * Front + back muscle map. `color(m)` decides each muscle's fill; tapping a
- * muscle reports it (and the chosen one gets a thick outline).
- */
+const VIEW_WIDTH = 1366
+const VIEW_HEIGHT = 1424
+const CAPTION_HEIGHT = 18
+
 export const BodyMap = memo(function BodyMap({
   color,
   selected = null,
@@ -34,36 +25,68 @@ export const BodyMap = memo(function BodyMap({
   height?: number
   label: string
 }) {
-  const W = VIEW_W * 2 + GAP
-  const fig = (parts: ReturnType<typeof build>, ox: number, side: string) => (
-    <g transform={`translate(${ox},0)`}>
-      <path d={OUT} fill={BODY} stroke={INK} strokeWidth={3} strokeLinejoin="round" />
-      <path d={HEAD_D} fill={BODY} stroke={INK} strokeWidth={3} />
-      {parts.map((p, i) => {
-        const on = selected === p.muscle
-        return (
-          <g
-            key={i}
-            className={onSelect ? 'muscle hit' : 'muscle'}
-            onClick={onSelect ? () => onSelect(p.muscle) : undefined}
-            role={onSelect ? 'button' : undefined}
-            aria-label={onSelect ? `${MUSCLE_LABEL[p.muscle]} (${side})` : undefined}
-          >
-            {p.d.map((d, k) => (
-              <path key={k} d={d} fill={color(p.muscle)} stroke={INK} strokeWidth={on ? 4 : 2} strokeLinejoin="round" />
-            ))}
-            {p.lines.map((d, k) => <path key={`l${k}`} d={d} fill="none" stroke={INK} strokeWidth={1.4} strokeLinecap="round" opacity={0.7} />)}
-          </g>
-        )
-      })}
-    </g>
-  )
+  const [hovered, setHovered] = useState<Muscle | null>(null)
+  const [focused, setFocused] = useState<Muscle | null>(null)
+  const highlighted = hovered ?? focused
+  const figureHeight = height - CAPTION_HEIGHT
+
   return (
-    <svg className="bodymap" viewBox={`-4 0 ${W + 8} ${VIEW_H + 18}`} style={{ height, maxWidth: '100%' }} role="img" aria-label={label}>
-      {fig(FRONT_P, 0, 'front')}
-      {fig(BACK_P, VIEW_W + GAP, 'back')}
-      <text x={VIEW_W / 2} y={VIEW_H + 15} className="bm-cap" textAnchor="middle">FRONT</text>
-      <text x={VIEW_W * 1.5 + GAP} y={VIEW_H + 15} className="bm-cap" textAnchor="middle">BACK</text>
-    </svg>
+    <div className="bodymap">
+      <svg
+        viewBox={`0 42 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+        width={(figureHeight * VIEW_WIDTH) / VIEW_HEIGHT}
+        height={figureHeight}
+        role={onSelect ? 'group' : 'img'}
+        aria-label={label}
+      >
+        {FIGURES.map(({ side, x, diagram }) => (
+          <g key={side} transform={`translate(${x},0)`}>
+            <path className="bm-outline" d={diagram.outline} />
+            {diagram.regions.map(({ muscle, paths }) => {
+              if (muscle === null) {
+                return paths.map((d, i) => <path key={i} className="bm-untracked" d={d} />)
+              }
+              const pressed = selected === muscle
+              return (
+                <g
+                  key={muscle}
+                  className="bm-region"
+                  data-muscle={muscle}
+                  data-highlighted={highlighted === muscle}
+                  data-selected={pressed}
+                  role={onSelect ? 'button' : undefined}
+                  tabIndex={onSelect ? 0 : undefined}
+                  aria-label={onSelect ? `${MUSCLE_LABEL[muscle]} (${side.toLowerCase()})` : undefined}
+                  aria-pressed={onSelect ? pressed : undefined}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType !== 'touch') setHovered(muscle)
+                  }}
+                  onPointerLeave={() => setHovered(null)}
+                  onFocus={onSelect ? (event) => {
+                    if (event.currentTarget.matches(':focus-visible')) {
+                      setHovered(null)
+                      setFocused(muscle)
+                    }
+                  } : undefined}
+                  onBlur={onSelect ? () => setFocused(null) : undefined}
+                  onClick={onSelect ? () => onSelect(muscle) : undefined}
+                  onKeyDown={onSelect ? (event) => {
+                    if (event.key !== 'Enter' && event.key !== ' ') return
+                    event.preventDefault()
+                    if (!event.repeat) onSelect(muscle)
+                  } : undefined}
+                >
+                  {paths.map((d, i) => <path key={i} d={d} fill={color(muscle)} />)}
+                </g>
+              )
+            })}
+          </g>
+        ))}
+      </svg>
+      <div className="bm-captions" aria-hidden="true">
+        {FIGURES.map(({ side }) => <span key={side}>{side}</span>)}
+      </div>
+      {highlighted && <span className="bm-label" aria-hidden="true">{MUSCLE_LABEL[highlighted]}</span>}
+    </div>
   )
 })

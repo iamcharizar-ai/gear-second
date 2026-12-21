@@ -32,7 +32,7 @@ Built as a lean, one-person replacement for the core loop of big workout apps: *
 - `src/lib/stats.ts` — previous sets, progression targets, records
 - `src/lib/supersets.ts` — superset grouping and list moves (shared by workout + routine editor)
 - `src/lib/insights.ts` — periods, muscle/group distributions, weekly series, streaks, exercise metrics, set records
-- `src/lib/anatomy.ts` — the front/back anatomy (original artwork, mirrored smooth shapes)
+- `src/lib/anatomy.ts` — front/back anatomy adapted from [MuscleMap](https://github.com/Jsplice/MuscleMap) under the [MIT license](public/muscle-map-license.txt)
 - `src/lib/theme.ts` — chart and heatmap colours (validated for colour-blind separation)
 - `src/components/Charts.tsx` — bar, line, spider, calendar, muscle bars
 - `src/data/exercises.ts` — the exercise library (ids are permanent: logs reference them)

@@ -8,7 +8,6 @@ export const INK = '#111111'
 export const TEXT_2 = '#57534c'
 export const GRID = '#d9d3c7'
 export const UNFILLED = '#ffffff'
-export const BODY = '#ebe5d9'
 
 /** Ramp step for a value given 4 ascending cut points (0 → unfilled). */
 export function heat(v: number, cuts: [number, number, number, number]): string {
