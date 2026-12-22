@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "node --test tools/records.test.mjs",
+    "core": "node tools/build-core.mjs",
     "icons": "node tools/make-icons.mjs"
   },
   "dependencies": {

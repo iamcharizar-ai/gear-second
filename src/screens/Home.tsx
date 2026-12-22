@@ -6,6 +6,7 @@ import { practiceDate } from '../arbor-core/day.ts'
 import { dayISO } from '../arbor-core/model.ts'
 import './brief.css'
 import { stepFor } from '../lib/steps'
+import { stallAdvice } from '../lib/records'
 import { fmtDuration, weekStart, planFor, fmtSetShort } from '../lib/stats'
 import { muscleSetsIn } from '../lib/insights'
 import { confirmDialog } from '../lib/confirm'
@@ -41,7 +42,8 @@ export function Home({
     const prev = history[0]?.sets ?? null
     const plan = planFor(def.type,item.sets,item.repMin,item.repMax,prev,stepFor(def.id))
     const same = history.length === 3 && history.every(e => JSON.stringify(e.sets.map(t=>[t.kg,t.reps])) === JSON.stringify(prev?.map(t=>[t.kg,t.reps])))
-    return { item, def, prev, plan, same }
+    const stalled = plan.up ? null : stallAdvice(def.type, s.workouts.flatMap(w => w.exercises.filter(e => e.exerciseId === def.id).map(e => e.sets)), stepFor(def.id))
+    return { item, def, prev, plan, same, stalled }
   })
   useEffect(() => {
     if (!preview) return
@@ -170,7 +172,7 @@ export function Home({
                             <b>{exerciseById(it.exerciseId, s).name}</b>
                             {it.note && <small>{it.note}</small>}
                             {b?.prev && <small>Last · {b.prev.map(t=>fmtSetShort(b.def.type,t)).join(' / ')}</small>}
-                            {b?.same && <small>Same sets three sessions running</small>}
+                            {b?.stalled ? <small className="stall">{b.stalled}</small> : b?.same && <small>Same sets three sessions running</small>}
                             {b && <small>{b.plan.up ? 'Next · '+b.plan.targets[0].kg+' kg · ' : ''}{b.plan.hint ?? (b.prev ? '' : 'Record a baseline')}</small>}
                           </span>
                           {l && <span className="ss-tag" title="Superset">{l.letter}</span>}

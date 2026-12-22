@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { targetFor } from '../arbor-core/coach.ts'
 import { practiceDate } from '../arbor-core/day.ts'
-import { practicedOn, valueOf } from '../arbor-core/model.ts'
+import { STRONG_SKILL, practicedOn, valueOf } from '../arbor-core/model.ts'
 import { ensurePlanPublished, gymSkillsToday, logSkill, useStore, useSync } from '../lib/store'
 
 /**
@@ -14,7 +14,9 @@ import { ensurePlanPublished, gymSkillsToday, logSkill, useStore, useSync } from
 export function SkillWork() {
   const s = useStore()
   const sync = useSync()
-  const skills = gymSkillsToday(s)
+  // a skill that is an exercise in this workout is logged by its sets: Arbor reads them, so it is not asked for twice
+  const inWorkout = new Set((s.active?.exercises ?? []).map((e) => STRONG_SKILL[e.exerciseId]?.skill))
+  const skills = gymSkillsToday(s).filter((k) => !inWorkout.has(k.id))
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const day = practiceDate()
 

@@ -9,7 +9,7 @@ import { LIBRARY } from '../data/exercises'
 import { RETIRED_SEEDS, SEED_ROUTINES, SEED_VERSION } from '../data/templates'
 import { createLedger, type LedgerStatus } from '../arbor-core/ledger.ts'
 import { practiceDate } from '../arbor-core/day.ts'
-import { emptyArbor, foldArbor, dayISO, type ArborState, type LedgerEvent } from '../arbor-core/model.ts'
+import { asArbor, foldArbor, dayISO, type ArborState, type LedgerEvent } from '../arbor-core/model.ts'
 import { planFor } from '../arbor-core/coach.ts'
 import { cleanName } from '../data/rewards'
 import { GYM_WEEK } from '../arbor-core/schedule.ts'
@@ -76,7 +76,7 @@ function load(): State {
     workouts: read<Workout[]>(K.workouts, []),
     active: read<ActiveWorkout | null>(K.active, null),
     custom: read<Exercise[]>(K.custom, []),
-    arbor: read<ArborState>(K.arbor, emptyArbor()),
+    arbor: asArbor(read<unknown>(K.arbor, null)),
   }
 }
 
@@ -231,7 +231,7 @@ const ledger = createLedger({
   url: LEDGER_OFF ? undefined : (import.meta.env.VITE_SUPABASE_URL as string | undefined),
   key: LEDGER_OFF ? undefined : (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined),
   app: 'strong',
-  types: ['workout', 'workout_delete', 'routine', 'skill', 'plan'],
+  types: ['workout', 'workout_delete', 'routine', 'skill', 'plan', 'arbor_goals', 'lesson'],
   onEvents: onLedgerEvents,
   onStatus: (status, pending) => {
     sync = { status, pending }

@@ -1,5 +1,7 @@
 // What a session beat, and whether a lift has stopped moving. Pure: no store, no clock, so it can be tested on its own.
-import type { DoneSet, ExType } from './types'
+// The Pokedex reads records by this same file (core/lifts.ts there, copied by `npm run core` here), so the two count alike: no imports.
+type ExType = 'weight' | 'bodyweight' | 'weighted' | 'assisted' | 'duration'
+interface DoneSet { kg: number | null; reps: number }
 
 /** Bigger is a bigger thing to have done; one session of one exercise is told once, by the biggest. */
 export type RecordKind = 'load' | 'help' | 'strength' | 'reps' | 'hold'
@@ -44,12 +46,19 @@ export function sinceBetter(type: ExType, sessions: readonly (readonly DoneSet[]
 }
 /** So many sessions with nothing beaten is a lift that has stopped. */
 export const STALL = 4
+/** The lighter load worth trying once a lift has stopped, or null when it has not, or when load is not what it is measured by. */
+export function lighter(type: ExType, sessions: readonly (readonly DoneSet[])[], step = 2.5): number | null {
+  if (sessions.length <= STALL || sinceBetter(type, sessions) < STALL || (type !== 'weight' && type !== 'weighted')) return null
+  const last = done(sessions[0]), kg = last.length ? Math.max(...last.map((s) => s.kg ?? 0)) : 0, unit = step > 0 ? step : 2.5
+  const light = Math.round(Math.round((kg * 0.9) / unit) * unit * 100) / 100
+  return light > 0 && light < kg ? light : null
+}
 /** What to try when it has. A suggestion: nothing changes until you type another number. */
 export function stallAdvice(type: ExType, sessions: readonly (readonly DoneSet[])[], step = 2.5): string | null {
   if (sessions.length <= STALL || sinceBetter(type, sessions) < STALL) return null
-  const last = done(sessions[0]), kg = last.length ? Math.max(...last.map((s) => s.kg ?? 0)) : 0, unit = step > 0 ? step : 2.5
-  const lead = `Nothing beaten in ${STALL} sessions.`
-  if (type === 'weight' && kg > 0) { const light = Math.round((kg * 0.9) / unit) * unit; return light > 0 && light < kg ? `${lead} Try one lighter session at ${Math.round(light * 100) / 100} kg, then build back.` : `${lead} Try a lighter session, then build back.` }
+  const lead = `Nothing beaten in ${STALL} sessions.`, light = lighter(type, sessions, step)
+  if (light !== null) return `${lead} Try one lighter session at ${light} kg, then build back.`
+  if (type === 'weight') return `${lead} Try a lighter session, then build back.`
   if (type === 'duration') return `${lead} Try shorter holds with one more set.`
   return `${lead} Try one set fewer today, then build back.`
 }

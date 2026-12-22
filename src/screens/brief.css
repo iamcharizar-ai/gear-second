@@ -6,3 +6,5 @@
 .brief p{font-size:14px;margin:6px 0;color:#c9ff6a}
 .step-choice{font-size:13px;padding:6px 0}
 .step-choice select{padding:7px;border:2px solid;background:#fff;color:#10151b;font-weight:700}
+
+.hint.stall{display:flex;align-items:center;gap:10px}.hint.stall span{flex:1}.hint.stall .btn{flex:none;min-height:44px}.preview-name .stall{color:#9a4b00;font-weight:700}

@@ -1,5 +1,6 @@
 import { exerciseById, deleteWorkout, getState, saveRoutine, uid, useStore } from '../lib/store'
 import { dateLabel, fmtDuration, fmtSet, prsIn, setCount, workoutVolume } from '../lib/stats'
+import { STRONG_SKILL } from '../arbor-core/model.ts'
 import { supersetLabels } from '../lib/supersets'
 import type { Routine, Workout } from '../lib/types'
 import { confirmDialog } from '../lib/confirm'
@@ -67,6 +68,7 @@ export function Session({
     )
   }
   const prs = prsIn(w, s)
+  const shows = [...new Set(w.exercises.filter((e) => STRONG_SKILL[e.exerciseId]).map((e) => exerciseById(e.exerciseId, s).name))]
   const split = muscleSetsOf([w], s)
   const labels = supersetLabels(w.exercises.map((e, i) => ({ uid: String(i), superset: e.superset })))
 
@@ -82,6 +84,7 @@ export function Session({
           <span className="celebrate-badge" aria-hidden="true"><Trophy size={34} strokeWidth={2.5} /></span>
           <h2>Workout complete</h2>
           {w.routineId && REWARDS[w.routineId] && <p className="reward-line"><RewardIcon routineId={w.routineId} size={36} /> {REWARDS[w.routineId].name} earned for the Pokedex's training kit</p>}
+          {shows.length > 0 && <p className="muted">{shows.join(' and ')} {shows.length > 1 ? 'count' : 'counts'} in Arbor too. No need to log {shows.length > 1 ? 'them' : 'it'} there.</p>}
           {prs.length > 0 && <p className="gold">{prs.length} new record{prs.length > 1 ? 's' : ''}</p>}
         </div>
       )}
