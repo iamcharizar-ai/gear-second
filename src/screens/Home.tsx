@@ -33,8 +33,9 @@ export function Home({
   const order = (r: { day?: number }) => (r.day == null ? 99 : (r.day + 6) % 7)
   const routines = s.routines.slice().sort((a, b) => order(a) - order(b))
 
-  const [expanded, expand] = useState(false)
-  const brief = (today?.items ?? []).map(item => {
+  const [previewId, setPreviewId] = useState<string | null>(null)
+  const preview = previewId ? s.routines.find((r) => r.id === previewId) ?? null : null
+  const brief = (preview?.items ?? []).map(item => {
     const def = exerciseById(item.exerciseId,s)
     const history = s.workouts.flatMap(w => w.exercises.filter(e => e.exerciseId === def.id && e.sets.length)).slice(0,3)
     const prev = history[0]?.sets ?? null
@@ -42,8 +43,6 @@ export function Home({
     const same = history.length === 3 && history.every(e => JSON.stringify(e.sets.map(t=>[t.kg,t.reps])) === JSON.stringify(prev?.map(t=>[t.kg,t.reps])))
     return { item, def, prev, plan, same }
   })
-  const [previewId, setPreviewId] = useState<string | null>(null)
-  const preview = previewId ? s.routines.find((r) => r.id === previewId) ?? null : null
   useEffect(() => {
     if (!preview) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPreviewId(null) }
@@ -92,18 +91,6 @@ export function Home({
         </section>
       )}
 
-      {!s.active && brief.length > 0 && <section className="brief">
-        <button onClick={() => expand(!expanded)} aria-expanded={expanded}>
-          <span>Session brief <small>{brief.filter(b=>b.plan.up).length} load changes · {brief.filter(b=>b.same).length} repeats</small></span>
-          {expanded ? '−' : '+'}
-        </button>
-        {brief.filter(b=>expanded || b.plan.up || b.same).map(({item,def,prev,plan,same}) =>
-          <div key={item.uid}><b>{def.name}</b>
-            <small>{prev ? 'Last · '+prev.map(t=>fmtSetShort(def.type,t)).join(' / ') : 'First session'}</small>
-            {same && <small>Same sets three sessions running</small>}
-            <p>{plan.up ? 'Next · '+plan.targets[0].kg+' kg · ' : ''}{plan.hint ?? 'Record a baseline'}</p>
-          </div>)}
-      </section>}
       <button type="button" className="btn wide" onClick={() => start(null)}>
         <Plus size={18} strokeWidth={2.75} aria-hidden="true" /> Start empty workout
       </button>
@@ -175,12 +162,16 @@ export function Home({
                 : (
                   <ol className="preview-list">
                     {preview.items.map((it) => {
+                      const b = brief.find(row=>row.item.uid===it.uid)
                       const l = it.superset ? labels.get(it.superset) : undefined
                       return (
                         <li key={it.uid} className={l ? 'in-ss' : ''} style={l ? ({ '--ss': l.color } as React.CSSProperties) : undefined}>
                           <span className="preview-name">
                             <b>{exerciseById(it.exerciseId, s).name}</b>
                             {it.note && <small>{it.note}</small>}
+                            {b?.prev && <small>Last · {b.prev.map(t=>fmtSetShort(b.def.type,t)).join(' / ')}</small>}
+                            {b?.same && <small>Same sets three sessions running</small>}
+                            {b && <small>{b.plan.up ? 'Next · '+b.plan.targets[0].kg+' kg · ' : ''}{b.plan.hint ?? (b.prev ? '' : 'Record a baseline')}</small>}
                           </span>
                           {l && <span className="ss-tag" title="Superset">{l.letter}</span>}
                           <span className="preview-sets">{it.sets} × {it.repMin === it.repMax ? it.repMin : `${it.repMin}-${it.repMax}`}</span>
