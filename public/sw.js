@@ -8,7 +8,7 @@
 //  • /api/* is never touched: a signed-in response must not outlive the session in a cache
 // Only good responses are cached: ok, HTML for the shell, nothing marked no-store.
 // Bump CACHE when this file's strategy changes; old caches are dropped on activate.
-const CACHE = 'strong-shell-v4'
+const CACHE = 'strong-shell-v5'
 const PAGE_TIMEOUT_MS = 2500
 
 const cacheable = (res, shell) =>
@@ -21,6 +21,21 @@ const offline = () => new Response('Offline', { status: 503, statusText: 'Offlin
 // A failed cache write (quota, closed cache) must never fail the response it belongs to.
 const put = (req, res) =>
   caches.open(CACHE).then((c) => c.put(req, res)).catch(() => {})
+
+/** Keep a page that came from the network, after everything it cannot start without: a line that drops between a new page and
+ *  its scripts must leave the version that was there, not a page with nothing behind it. */
+async function keepPage(page) {
+  const c = await caches.open(CACHE)
+  const html = await page.clone().text()
+  const needs = [...new Set(html.match(/\/assets\/[^"'\s)<>]+\.(?:js|css)\b/g) || [])]
+  await Promise.all(needs.map(async (a) => {
+    if (await c.match(a)) return
+    const res = await fetch(a)
+    if (!res.ok) throw new Error(a + ' ' + res.status)
+    if (cacheable(res)) await c.put(a, res)
+  }))
+  await c.put('/', page)
+}
 
 async function precache() {
   const c = await caches.open(CACHE)
@@ -84,7 +99,7 @@ self.addEventListener('fetch', (e) => {
   const key = nav ? '/' : req
   let write = Promise.resolve()
   const network = fetch(req).then((res) => {
-    if (cacheable(res, nav)) write = put(key, res.clone())
+    if (cacheable(res, nav)) write = nav ? keepPage(res.clone()).catch(() => {}) : put(key, res.clone())
     return res
   })
   // keep the worker alive until the cache write finishes, without making the response wait for it
