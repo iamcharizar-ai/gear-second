@@ -2,9 +2,10 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { MUSCLE_LABEL } from '../data/exercises'
 import { blankExercise, discardWorkout, exerciseById, finishWorkout, getState, updateActive, useStore } from '../lib/store'
 import { stepFor, saveStep, steps } from '../lib/steps'
+import { stallAdvice } from '../lib/records'
 import { fmtSetShort, planFor, previousSets, type Plan } from '../lib/stats'
 import { linkNext, move, normalize, remove, supersetLabels, unlink } from '../lib/supersets'
-import type { DoneSet, Exercise, LiveExercise, LiveSet } from '../lib/types'
+import type { DoneSet, Exercise, LiveExercise, LiveSet, Workout as Finished } from '../lib/types'
 import { confirmDialog } from '../lib/confirm'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { SkillWork } from '../components/SkillWork'
@@ -133,6 +134,7 @@ export function WorkoutScreen({
           ex={e}
           def={exerciseById(e.exerciseId, s)}
           prev={previousSets(e.exerciseId, s.workouts)}
+          past={s.workouts}
           ssLetter={e.superset ? labels.get(e.superset)?.letter ?? null : null}
           ssColor={e.superset ? labels.get(e.superset)?.color ?? null : null}
           first={idx === 0}
@@ -171,11 +173,12 @@ export function WorkoutScreen({
 }
 
 const ExerciseCard = memo(function ExerciseCard({
-  ex, def, prev, ssLetter, ssColor, first, last, nextInGroup, onTicked, onInfo, onReplace,
+  ex, def, prev, past, ssLetter, ssColor, first, last, nextInGroup, onTicked, onInfo, onReplace,
 }: {
   ex: LiveExercise
   def: Exercise
   prev: DoneSet[] | null
+  past: Finished[]
   ssLetter: string | null
   ssColor: string | null
   first: boolean
@@ -190,6 +193,7 @@ const ExerciseCard = memo(function ExerciseCard({
   const [adjustment, setAdjustment] = useState({ id: def.id, kg: stepFor(def.id) })
   const step = adjustment.id === def.id ? adjustment.kg : stepFor(def.id)
   const plan: Plan = useMemo(() => planFor(def.type, ex.sets.length, ex.repMin, ex.repMax, prev, step), [def.type, ex.sets.length, ex.repMin, ex.repMax, prev, step])
+  const stalled = useMemo(() => stallAdvice(def.type, past.flatMap((w) => w.exercises.filter((x) => x.exerciseId === def.id).map((x) => x.sets)), step), [def.type, def.id, past, step])
   const hasKg = def.type !== 'bodyweight' && def.type !== 'duration'
   const kgHead = def.type === 'weighted' ? '+KG' : def.type === 'assisted' ? '-KG' : 'KG'
   const repHead = def.type === 'duration' ? 'SEC' : 'REPS'
@@ -288,6 +292,7 @@ const ExerciseCard = memo(function ExerciseCard({
           setAdjustment({id:def.id,kg})
         }}>{steps.map(n => <option key={n} value={n}>{n ? n + ' kg' : 'Hold load'}</option>)}</select>
       </label>}
+      {!plan.up && stalled && <p className="hint">{stalled}</p>}
       {plan.hint && <p className={`hint ${plan.up ? 'up' : ''}`}>{plan.up && <ArrowUp size={18} strokeWidth={2.5} aria-hidden="true" />} {plan.hint}</p>}
 
       <div className={`sets ${hasKg ? '' : 'no-kg'}`} role="table" aria-label={`${def.name} sets`}>

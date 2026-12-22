@@ -1,7 +1,9 @@
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Trophy } from 'lucide-react'
 import { MUSCLE_LABEL, TYPE_LABEL } from '../data/exercises'
 import { exerciseById, useStore } from '../lib/store'
-import { dateLabel, exerciseSessions, fmtSet } from '../lib/stats'
+import { stallAdvice } from '../lib/records'
+import { stepFor } from '../lib/steps'
+import { dateLabel, exerciseSessions, fmtSet, prsIn } from '../lib/stats'
 import { RAMP, UNFILLED } from '../lib/theme'
 import { BodyMap } from '../components/BodyMap'
 
@@ -9,6 +11,8 @@ export function ExerciseDetail({ id, onBack, onOpenSession }: { id: string; onBa
   const s = useStore()
   const ex = exerciseById(id, s)
   const sessions = exerciseSessions(id, s)
+  const stalled = stallAdvice(ex.type, sessions.map((x) => x.e.sets), stepFor(id))
+  const best = sessions.flatMap(({ w }) => prsIn(w, s).filter((p) => p.exerciseId === id).map((p) => ({ ...p, w })))
 
   return (
     <div className="screen">
@@ -30,6 +34,17 @@ export function ExerciseDetail({ id, onBack, onOpenSession }: { id: string; onBa
           <dt>Equipment</dt><dd className="cap">{ex.equipment}</dd>
         </dl>
       </div>
+
+      {stalled && <p className="card">{stalled}</p>}
+
+      {best.length > 0 && (
+        <section>
+          <div className="section-head"><h2>Records</h2></div>
+          <ul className="card pr-list">
+            {best.slice(0, 5).map((p) => <li key={p.w.id}><Trophy size={18} strokeWidth={2.5} className="ic-pr" aria-hidden="true" /><span className="pr-text">{p.label}<small>{dateLabel(p.w.finishedAt)}</small></span><b>{p.value}</b></li>)}
+          </ul>
+        </section>
+      )}
 
       <section>
         <div className="section-head">

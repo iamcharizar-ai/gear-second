@@ -1,6 +1,7 @@
 // Training math: last session's numbers, next-session targets (double
 // progression), personal records and weekly sets per muscle.
 import type { DoneSet, ExType, Workout } from './types'
+import { beaten, RECORD_NAME } from './records'
 import { exerciseById, type State } from './store'
 
 export const INCREMENT_KG = 2.5
@@ -133,53 +134,22 @@ export function planFor(
 }
 
 // ── records ─────────────────────────────────────────────────────────────────
-export interface Records {
-  heaviest: number | null
-  bestE1rm: number | null
-  bestSetVolume: number | null
-  mostReps: number | null
-  longest: number | null
-}
-
-export function recordsOf(type: ExType, sets: DoneSet[]): Records {
-  const r: Records = { heaviest: null, bestE1rm: null, bestSetVolume: null, mostReps: null, longest: null }
-  const max = (a: number | null, b: number) => (a == null || b > a ? b : a)
-  for (const s of sets) {
-    if (type === 'duration') { r.longest = max(r.longest, s.reps); continue }
-    r.mostReps = max(r.mostReps, s.reps)
-    if (loaded(type) && s.kg != null) {
-      r.heaviest = max(r.heaviest, s.kg)
-      r.bestE1rm = max(r.bestE1rm, e1rm(s.kg, s.reps))
-      r.bestSetVolume = max(r.bestSetVolume, s.kg * s.reps)
-    }
-  }
-  return r
-}
-
 export interface PR {
   exerciseId: string
   label: string
   value: string
 }
 
-/** Records broken by `w` against everything logged before it. First-ever sessions don't count. */
+/** What `w` beat against everything logged before it: one line for each exercise, however many ways its best set was a best (lib/records.ts). */
 export function prsIn(w: Workout, s: State): PR[] {
-  const earlier = s.workouts.filter((x) => x.finishedAt < w.finishedAt)
-  const out: PR[] = []
-  for (const e of w.exercises) {
-    const ex = exerciseById(e.exerciseId, s)
-    const before = earlier.flatMap((x) => x.exercises.filter((y) => y.exerciseId === e.exerciseId).flatMap((y) => y.sets))
-    if (!before.length) continue
-    const old = recordsOf(ex.type, before)
-    const now = recordsOf(ex.type, e.sets)
-    const beat = (a: number | null, b: number | null) => a != null && (b == null || a > b + 1e-9)
-    if (beat(now.heaviest, old.heaviest)) out.push({ exerciseId: ex.id, label: 'Heaviest weight', value: `${fmtKg(now.heaviest)} kg` })
-    if (beat(now.bestE1rm, old.bestE1rm)) out.push({ exerciseId: ex.id, label: 'Best est. 1RM', value: `${fmtKg(Math.round((now.bestE1rm ?? 0) * 10) / 10)} kg` })
-    if (beat(now.bestSetVolume, old.bestSetVolume)) out.push({ exerciseId: ex.id, label: 'Best set volume', value: `${fmtKg(now.bestSetVolume)} kg` })
-    if (!loaded(ex.type) && beat(now.mostReps, old.mostReps)) out.push({ exerciseId: ex.id, label: 'Most reps', value: `${now.mostReps}` })
-    if (beat(now.longest, old.longest)) out.push({ exerciseId: ex.id, label: 'Longest hold', value: `${now.longest}s` })
-  }
-  return out
+  const earlier = s.workouts.filter((x) => x.finishedAt < w.finishedAt), seen = new Set<string>()
+  return w.exercises.flatMap((e) => {
+    if (seen.has(e.exerciseId)) return []
+    seen.add(e.exerciseId)
+    const ex = exerciseById(e.exerciseId, s), of = (l: Workout[]) => l.flatMap((x) => x.exercises.filter((y) => y.exerciseId === e.exerciseId).flatMap((y) => y.sets))
+    const r = beaten(ex.type, of(earlier), of([w]))
+    return r ? [{ exerciseId: ex.id, label: RECORD_NAME[r.kind], value: fmtSet(ex.type, { kg: r.kg, reps: r.reps }) }] : []
+  })
 }
 
 // ── weekly volume per muscle ────────────────────────────────────────────────
