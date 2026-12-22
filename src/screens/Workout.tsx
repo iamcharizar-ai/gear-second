@@ -3,6 +3,7 @@ import { MUSCLE_LABEL } from '../data/exercises'
 import { blankExercise, discardWorkout, exerciseById, finishWorkout, getState, updateActive, useStore } from '../lib/store'
 import { stepFor, saveStep, steps } from '../lib/steps'
 import { lighter, stallAdvice } from '../lib/records'
+import { comeback, comebackText } from '../lib/trend'
 import { fmtSetShort, planFor, previousSets, type Plan } from '../lib/stats'
 import { linkNext, move, normalize, remove, supersetLabels, unlink } from '../lib/supersets'
 import type { DoneSet, Exercise, LiveExercise, LiveSet, Workout as Finished } from '../lib/types'
@@ -193,7 +194,9 @@ const ExerciseCard = memo(function ExerciseCard({
   const [adjustment, setAdjustment] = useState({ id: def.id, kg: stepFor(def.id) })
   const step = adjustment.id === def.id ? adjustment.kg : stepFor(def.id)
   const plan: Plan = useMemo(() => planFor(def.type, ex.sets.length, ex.repMin, ex.repMax, prev, step), [def.type, ex.sets.length, ex.repMin, ex.repMax, prev, step])
-  const { stalled, light } = useMemo(() => { const l = past.flatMap((w) => w.exercises.filter((x) => x.exerciseId === def.id).map((x) => x.sets)); return { stalled: stallAdvice(def.type, l, step), light: lighter(def.type, l, step) } }, [def.type, def.id, past, step])
+  // after weeks away the way back comes first: neither more weight nor "nothing beaten" is any help then
+  const back = useMemo(() => comeback(def.type, past.flatMap((w) => w.exercises.filter((x) => x.exerciseId === def.id).map((x) => ({ at: w.finishedAt, sets: x.sets }))), new Date(), step), [def.type, def.id, past, step])
+  const { stalled, light } = useMemo(() => { if (back) return { stalled: comebackText(back, def.type), light: back.kg }; const l = past.flatMap((w) => w.exercises.filter((x) => x.exerciseId === def.id).map((x) => x.sets)); return { stalled: stallAdvice(def.type, l, step), light: lighter(def.type, l, step) } }, [back, def.type, def.id, past, step])
   const lightened = light !== null && ex.sets.every((x) => x.done || x.kg === String(light))
   const hasKg = def.type !== 'bodyweight' && def.type !== 'duration'
   const kgHead = def.type === 'weighted' ? '+KG' : def.type === 'assisted' ? '-KG' : 'KG'
@@ -293,8 +296,8 @@ const ExerciseCard = memo(function ExerciseCard({
           setAdjustment({id:def.id,kg})
         }}>{steps.map(n => <option key={n} value={n}>{n ? n + ' kg' : 'Hold load'}</option>)}</select>
       </label>}
-      {!plan.up && stalled && <p className="hint stall"><span>{stalled}</span>{light !== null && ex.sets.some((x) => !x.done) && <button type="button" className="btn sm" aria-pressed={lightened} onClick={() => patchEx(ex.uid, (e) => ({ ...e, sets: e.sets.map((x) => (x.done ? x : { ...x, kg: lightened ? '' : String(light) })) }))}>{lightened ? 'Usual load' : `Use ${light} kg`}</button>}</p>}
-      {plan.hint && !(stalled && !plan.up) && <p className={`hint ${plan.up ? 'up' : ''}`}>{plan.up && <ArrowUp size={18} strokeWidth={2.5} aria-hidden="true" />} {plan.hint}</p>}
+      {(back || !plan.up) && stalled && <p className="hint stall"><span>{stalled}</span>{light !== null && ex.sets.some((x) => !x.done) && <button type="button" className="btn sm" aria-pressed={lightened} onClick={() => patchEx(ex.uid, (e) => ({ ...e, sets: e.sets.map((x) => (x.done ? x : { ...x, kg: lightened ? '' : String(light) })) }))}>{lightened ? 'Usual load' : `Use ${light} kg`}</button>}</p>}
+      {plan.hint && !back && !(stalled && !plan.up) && <p className={`hint ${plan.up ? 'up' : ''}`}>{plan.up && <ArrowUp size={18} strokeWidth={2.5} aria-hidden="true" />} {plan.hint}</p>}
 
       <div className={`sets ${hasKg ? '' : 'no-kg'}`} role="table" aria-label={`${def.name} sets`}>
         <div className="set-row head" role="row">

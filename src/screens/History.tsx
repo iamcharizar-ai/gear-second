@@ -1,8 +1,32 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { cleanName } from '../data/rewards'
 import { exerciseById, exportData, importData, useStore } from '../lib/store'
 import { dateLabel, fmtDuration, prsIn, setCount, workoutVolume } from '../lib/stats'
+import { monthName, trainingStory, type Lift } from '../lib/trend'
 import { Dumbbell, History as HistoryIcon, Trophy } from 'lucide-react'
+
+/** The months behind the list: how steady it has been, what has grown, and what has been left. */
+function OverTime() {
+  const s = useStore()
+  const t = useMemo(() => {
+    const by = new Map<string, Lift & { sessions: { at: string; sets: { kg: number | null; reps: number }[] }[] }>()
+    for (const w of s.workouts) for (const e of w.exercises) { const l = by.get(e.exerciseId) ?? { id: e.exerciseId, type: exerciseById(e.exerciseId, s).type, sessions: [] }; l.sessions.push({ at: w.finishedAt, sets: e.sets }); by.set(e.exerciseId, l) }
+    return trainingStory(s.workouts.map((w) => ({ at: w.finishedAt, sets: setCount(w) })), [...by.values()], new Date())
+  }, [s])
+  if (!t || s.workouts.length < 4) return null
+  const name = (id: string) => exerciseById(id, s).name
+  return (
+    <section>
+      <div className="section-head"><h2>Over time</h2></div>
+      <ul className="card pr-list">
+        <li><span className="pr-text">Weeks trained, of the last twelve<small>{t.weeks.before > 0 ? `${t.weeks.before} of the twelve before. ` : ''}Longest run ever: {t.run}</small></span><b>{t.weeks.now}</b></li>
+        {t.months.map((m) => <li key={m.month}><span className="pr-text">{monthName(m.month)}<small>{m.sets} sets</small></span><b>{m.workouts} {m.workouts === 1 ? 'workout' : 'workouts'}</b></li>)}
+        {t.up.length > 0 && <li><span className="pr-text">Grown most in eight weeks<small>{t.up.map((x) => `${name(x.id)} +${x.pct}%`).join(', ')}</small></span></li>}
+        {t.left.length > 0 && <li><span className="pr-text">Not done for a while<small>{t.left.map((x) => `${name(x.id)}, ${Math.round(x.days / 7)} weeks`).join('; ')}</small></span></li>}
+      </ul>
+    </section>
+  )
+}
 
 export function History({ onOpenSession }: { onOpenSession: (id: string) => void }) {
   const s = useStore()
@@ -23,6 +47,7 @@ export function History({ onOpenSession }: { onOpenSession: (id: string) => void
     <div className="screen">
       <header className="pagebar"><h1>History</h1></header>
       {s.workouts.length === 0 && <p className="empty">Finished workouts show up here.</p>}
+      <OverTime />
       {s.workouts.map((w) => {
         const prs = prsIn(w, s).length
         return (

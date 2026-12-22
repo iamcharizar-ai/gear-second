@@ -7,6 +7,7 @@ import { dayISO } from '../arbor-core/model.ts'
 import './brief.css'
 import { stepFor } from '../lib/steps'
 import { stallAdvice } from '../lib/records'
+import { comeback, comebackText } from '../lib/trend'
 import { fmtDuration, weekStart, planFor, fmtSetShort } from '../lib/stats'
 import { muscleSetsIn } from '../lib/insights'
 import { confirmDialog } from '../lib/confirm'
@@ -42,7 +43,8 @@ export function Home({
     const prev = history[0]?.sets ?? null
     const plan = planFor(def.type,item.sets,item.repMin,item.repMax,prev,stepFor(def.id))
     const same = history.length === 3 && history.every(e => JSON.stringify(e.sets.map(t=>[t.kg,t.reps])) === JSON.stringify(prev?.map(t=>[t.kg,t.reps])))
-    const stalled = plan.up ? null : stallAdvice(def.type, s.workouts.flatMap(w => w.exercises.filter(e => e.exerciseId === def.id).map(e => e.sets)), stepFor(def.id))
+    const back = comeback(def.type, s.workouts.flatMap(w => w.exercises.filter(e => e.exerciseId === def.id).map(e => ({ at: w.finishedAt, sets: e.sets }))), new Date(), stepFor(def.id))
+    const stalled = back ? comebackText(back, def.type) : plan.up ? null : stallAdvice(def.type, s.workouts.flatMap(w => w.exercises.filter(e => e.exerciseId === def.id).map(e => e.sets)), stepFor(def.id))
     return { item, def, prev, plan, same, stalled }
   })
   useEffect(() => {

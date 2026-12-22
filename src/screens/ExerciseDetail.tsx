@@ -2,6 +2,7 @@ import { ChevronLeft, Trophy } from 'lucide-react'
 import { MUSCLE_LABEL, TYPE_LABEL } from '../data/exercises'
 import { exerciseById, useStore } from '../lib/store'
 import { stallAdvice } from '../lib/records'
+import { comeback, comebackText, liftStory, monthName, monthOf } from '../lib/trend'
 import { stepFor } from '../lib/steps'
 import { dateLabel, exerciseSessions, fmtSet, prsIn } from '../lib/stats'
 import { RAMP, UNFILLED } from '../lib/theme'
@@ -11,7 +12,8 @@ export function ExerciseDetail({ id, onBack, onOpenSession }: { id: string; onBa
   const s = useStore()
   const ex = exerciseById(id, s)
   const sessions = exerciseSessions(id, s)
-  const stalled = stallAdvice(ex.type, sessions.map((x) => x.e.sets), stepFor(id))
+  const over = sessions.map((x) => ({ at: x.w.finishedAt, sets: x.e.sets })), now = new Date(), story = liftStory(ex.type, over, now), back = comeback(ex.type, over, now, stepFor(id))
+  const stalled = back ? comebackText(back, ex.type) : stallAdvice(ex.type, sessions.map((x) => x.e.sets), stepFor(id))
   const best = sessions.flatMap(({ w }) => prsIn(w, s).filter((p) => p.exerciseId === id).map((p) => ({ ...p, w })))
 
   return (
@@ -36,6 +38,17 @@ export function ExerciseDetail({ id, onBack, onOpenSession }: { id: string; onBa
       </div>
 
       {stalled && <p className="card">{stalled}</p>}
+
+      {story && (
+        <section>
+          <div className="section-head"><h2>Over time</h2><small className="muted">{story.sessions} sessions since {monthName(monthOf(story.first))}</small></div>
+          <ul className="card pr-list">
+            {story.now && story.before && <li><span className="pr-text">Last eight weeks<small>The eight before: {fmtSet(ex.type, story.before)}</small></span><b>{fmtSet(ex.type, story.now)}{story.change ? ` (${story.change > 0 ? '+' : ''}${story.change}%)` : ''}</b></li>}
+            <li><span className="pr-text">Best ever<small>{dateLabel(story.best.at)}</small></span><b>{fmtSet(ex.type, story.best.set)}</b></li>
+            {story.months.map((m) => <li key={m.month}><span className="pr-text">{monthName(m.month)}<small>{m.sessions} {m.sessions === 1 ? 'session' : 'sessions'}</small></span><b>{m.best && fmtSet(ex.type, m.best)}</b></li>)}
+          </ul>
+        </section>
+      )}
 
       {best.length > 0 && (
         <section>
