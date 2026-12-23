@@ -216,10 +216,10 @@ function publishWorkout(w: Workout) {
 /** Cut shorter than this and short of its plan, a session is kept here and tells nobody else it was done: Life OS and the game take a `cardio` row for the day's cardio. */
 const REAL_MIN = 15
 const CARDIO_PART = 'cardio_part'
-/** `min`, `kind` and `google` are what Life OS and the game read (Pokedex core/cardio.ts, Life OS bridge/cardio.ts); `json` is the session itself, for Strong on another device. */
-function publishCardio(c: CardioSession) {
+/** `whole`: it is part of a day that is done, though it is short by itself. `min`, `kind` and `google` are what Life OS and the game read (Pokedex core/cardio.ts, Life OS bridge/cardio.ts); `json` is the session itself, for Strong on another device. */
+function publishCardio(c: CardioSession, whole = false) {
   const a = activityOf(c.activity)
-  ledger.emit(enough(c) || c.minutes >= REAL_MIN ? 'cardio' : CARDIO_PART, { id: c.id, min: c.minutes, kind: a.kind, google: a.google, at: c.finishedAt, json: JSON.stringify(c) }, c.day)
+  ledger.emit(whole || enough(c) || c.minutes >= REAL_MIN ? 'cardio' : CARDIO_PART, { id: c.id, min: c.minutes, kind: a.kind, google: a.google, at: c.finishedAt, json: JSON.stringify(c) }, c.day)
   write(K.published, [...new Set([...read<string[]>(K.published, []), c.id])])
 }
 
@@ -491,6 +491,8 @@ export function logCardio(feel: Feel, km?: number): CardioSession | null {
   }
   set({ cardio: newestCardio([c, ...state.cardio]), cardioActive: null })
   publishCardio(c)
+  // two halves make a day: the parts so far, told again under the same ids as the cardio they turned out to be
+  if (!enough(c) && decide(state.cardio, c.day).doneToday) for (const x of state.cardio) if (x.day === c.day && !enough(x) && x.minutes < REAL_MIN) publishCardio(x, true)
   return c
 }
 export function deleteCardio(id: string) {

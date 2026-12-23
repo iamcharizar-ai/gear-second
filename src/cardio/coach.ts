@@ -163,7 +163,7 @@ export function comparable(all: readonly CardioSession[]): CardioSession[] {
 export function checkDue(all: readonly CardioSession[], today: string, notch: number): Check | null {
   const done = checksOf(all), last = done.at(-1), use = inOrder(all).filter((x) => x.day <= today && enough(x))
   if (last ? daysApart(last.day, today) < CHECK_GAP || last.day.slice(0, 7) === today.slice(0, 7) : use.length < CHECK_AFTER) return null
-  if (last) { const first = comparable(all)[0]; return { activity: last.activity, dials: last.dials ?? {}, first } }
+  if (last) { const first = comparable(all)[0], a = activityOf(last.activity); return { activity: a.id, dials: Object.fromEntries(Object.entries(last.dials ?? {}).filter(([k]) => !a.dials?.find((d) => d.id === k)?.fixed)), first } }
   const n = (id: string) => use.filter((x) => x.activity === id).length, a = ['cycle', 'cross', 'treadmill'].reduce((x, y) => (n(y) > n(x) ? y : x))
   return { activity: a, dials: dialsFor(all, activityOf(a), 'easy', notch, today), first: null }
 }

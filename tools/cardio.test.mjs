@@ -88,3 +88,7 @@ test('cardio the band has and Strong does not is part of the week, once; what bo
   // begun after midnight, filed under the evening before, and the band has it on the next date
   assert.deepEqual(elsewhere([done(0, { startedAt: `${day(1)}T00:30:00` })], { [day(1)]: { min: 21 } }), {})
 })
+test('the check leaves the seat where it is now', () => {
+  const l = [0, 2, 4].map((n) => done(n, { dials: { level: 5, seat: 9 } })), a = done(6, { check: true, dials: { level: 5, seat: 9 }, km: 7 }), b = done(20, { dials: { level: 5, seat: 12 } }), c = checkDue([...l, a, b], day(40), 0); assert.equal(c.dials.level, 5); assert.equal(c.dials.seat, undefined)
+})
+test('two halves of a session are the day', () => { assert.equal(decide([done(0, { minutes: 10 })], day(0)).doneToday, null); assert.ok(decide([done(0, { minutes: 10 }), done(0, { minutes: 10, startedAt: `${day(0)}T18:00:00Z` })], day(0)).doneToday) })

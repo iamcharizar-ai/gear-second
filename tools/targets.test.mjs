@@ -19,12 +19,15 @@ test('a short day is about ten sets, the big ones first, in their own order; a l
   }
 })
 test('a light day asks a tenth less, in the steps the machine has, and is not what the next load is judged by', () => {
-  const p = (kg, step = 2.5, as = false) => lightPlan({ targets: [{ kg, reps: '8' }], hint: null, up: true }, step, as); assert.deepEqual(p('50').targets, [{ kg: '45', reps: '8' }]); assert.equal(p('22.5').targets[0].kg, '20'); assert.equal(p('', 2.5).targets[0].kg, ''); assert.equal(p('20', 5, true).targets[0].kg, '25', 'more help, not less'); assert.equal(p('50').up, false)
+  const p = (kg, step = 2.5, as = 'weight') => lightPlan({ targets: [{ kg, reps: '8' }], hint: null, up: true }, step, as); assert.deepEqual(p('50').targets, [{ kg: '45', reps: '8' }]); assert.equal(p('22.5').targets[0].kg, '20'); assert.equal(p('', 2.5).targets[0].kg, ''); assert.equal(p('30', 5, 'assisted').targets[0].kg, '35', 'more help, not less');
+  // no load, or one too small to take a tenth off: fewer reps instead, never less load than there is
+  for (const [kg, step, as] of [['', 2.5, 'bodyweight'], ['5', 2.5], ['2.5', 2.5], ['10', 2.5], ['20', 5, 'assisted']]) assert.deepEqual(p(kg, step, as).targets, [{ kg, reps: '5' }], `${kg} ${as}`); assert.equal(p('', 0, 'duration').targets[0].reps, '6'); assert.equal(p('50').up, false)
   assert.deepEqual(normal([{ id: 'a', effort: 'light' }, { id: 'b', effort: 'short' }, { id: 'c' }]).map((w) => w.id), ['b', 'c'])
 })
 test('growth is told as a set that can be done: loads there are, reps in the range, never less than now', () => {
   assert.deepEqual(setAfter(press(), { kg: 22.5, reps: 8 }, 0), { kg: 22.5, reps: 8 })
   for (const by of [0.02, 0.05, 0.1, 0.2]) for (const kg of [10, 22.5, 60]) for (const reps of [6, 8, 10]) { const x = setAfter(press(), { kg, reps }, by); assert.ok(x.kg % 2.5 === 0 && x.reps >= 6 && x.reps <= 10 && x.kg * (1 + x.reps / 30) >= kg * (1 + reps / 30) - 1e-9 && x.kg * (1 + x.reps / 30) <= kg * (1 + reps / 30) * (1 + by) + 1e-6, `${by} ${kg}x${reps} -> ${x.kg}x${x.reps}`) }
+  assert.ok(setAfter({ ...press(), step: 5 }, { kg: 10, reps: 20 }, 0.05).reps >= 20, 'never a smaller set'); assert.ok(setAfter(press(), { kg: 0, reps: 12 }, 0.05).reps >= 12, 'no load is no NaN')
   assert.deepEqual(setAfter({ type: 'bodyweight', repMin: 6, repMax: 12, step: 2.5 }, { kg: null, reps: 8 }, 0.09), { kg: null, reps: 11 }); assert.ok(setAfter({ type: 'assisted', repMin: 6, repMax: 10, step: 5 }, { kg: 30, reps: 8 }, 0.09).kg < 30)
 })
 test('a lift: January is the baseline, the estimate slows down, a stretch is never less, a break and a standstill are said', () => {

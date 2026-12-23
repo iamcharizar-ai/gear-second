@@ -20,12 +20,13 @@ export function setAfter(l: Pick<LiftIn, 'type' | 'repMin' | 'repMax' | 'step'>,
   const unit = l.step > 0 ? l.step : 2.5, kg = now.kg ?? 0
   if (l.type === 'duration') return { kg: null, reps: Math.round(now.reps * (1 + by * 3)) }
   if (l.type === 'bodyweight') return { kg: null, reps: Math.max(now.reps, Math.floor((1 + by) * (30 + now.reps) - 30)) }
+  if (l.type === 'weight' && kg <= 0) return { kg: now.kg, reps: Math.max(now.reps, Math.floor((1 + by) * (30 + now.reps) - 30)) }
   // help comes off a notch at a time; there is no bodyweight here to work it out from
   if (l.type === 'assisted') return { kg: Math.max(0, kg - Math.floor(by / RATE[0] / 5) * unit), reps: now.reps }
   // an added load is a small part of what is lifted, so it is counted with a body of ordinary weight under it
   const own = l.type === 'weighted' ? 70 : 0, want = (own + kg) * (1 + now.reps / 30) * (1 + by)
   let best: DoneSet = now
-  for (let w = kg; w <= kg * 2 + 40; w += unit) { const reps = Math.min(l.repMax, Math.floor((want / (own + w) - 1) * 30 + 1e-6)); if (reps < Math.min(l.repMin, now.reps)) break; best = { kg: Math.round(w * 100) / 100, reps } }
+  for (let w = kg; w <= kg * 2 + 40; w += unit) { const reps = Math.max(w === kg ? now.reps : 0, Math.min(l.repMax, Math.floor((want / (own + w) - 1) * 30 + 1e-6))); if (reps < Math.min(l.repMin, now.reps)) break; best = { kg: Math.round(w * 100) / 100, reps } }
   return best
 }
 

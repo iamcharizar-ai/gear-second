@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { practiceDate } from '../arbor-core/day.ts'
 import { dayISO } from '../arbor-core/model.ts'
-import { aimOf, dayName, plusDays, weeksText, type Aim, type AimApp, type Route } from '../arbor-core/horizon.ts'
+import { aimOf, byRange, dayName, weeksText, type Aim, type AimApp, type Route } from '../arbor-core/horizon.ts'
 import { cycleRoutines, exerciseById, logTape, setAim, useStore } from '../lib/store'
 import { normal } from '../lib/easier'
 import { PARTS, STAND_FOR, liftRoute, pickLifts, tapeOf, type Part } from '../lib/targets'
@@ -24,10 +24,10 @@ export function RouteCard({ r, day, open, onFlip, children }: { r: Route; day: s
   )
 }
 export function AimCard({ app, aim, day }: { app: AimApp; aim: Aim; day: string }) {
-  const [sure, setSure] = useState(false)
+  const [sure, setSure] = useState(false), range = byRange(aim, day)
   return (
     <section className="card aim-card">
-      <label><b>Look back on</b><input type="date" value={aim.by} min={plusDays(day, 14)} onChange={(e) => { if (e.target.value >= plusDays(day, 14)) setAim(app, { ...aim, by: e.target.value }) }} /></label>
+      <label><b>Look back on</b><input type="date" key={aim.by} defaultValue={aim.by} {...range} onChange={(e) => { const v = e.target.value; if (v >= range.min && v <= range.max) setAim(app, { ...aim, by: v }) }} onBlur={(e) => { e.target.value = aim.by }} /></label>
       <p className="muted">A day to look back on, not a deadline. Behind only ever means a later milestone.</p>
       {sure ? <div className="row-end"><button type="button" className="btn sm" onClick={() => setSure(false)}>Leave it</button><button type="button" className="btn sm primary" onClick={() => { setAim(app, { ...aim, from: day }); setSure(false) }}>Count from today</button></div>
         : <button type="button" className="btn ghost sm" onClick={() => setSure(true)}>Start a new baseline</button>}

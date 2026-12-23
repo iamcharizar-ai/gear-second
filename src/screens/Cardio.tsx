@@ -28,9 +28,9 @@ function Settings({ a, phase, n, dials, onDial, seat }: { a: Activity; phase: Ph
 
 function Ready({ onBack }: { onBack: () => void }) {
   const s = useStore(), t = cardioToday(s), [pick, setPick] = useState<string | null>(null), [swap, setSwap] = useState(false), [help, setHelp] = useState(false), [short, setShort] = useState(false), [set_, setDials] = useState<Record<string, Dials>>({})
-  const a = activityOf(pick ?? t.activity), check = t.check && !short && a.id === t.check.activity ? t.check : null, length = short ? 'short' : check ? 'check' : 'full', mode = short ? 'easy' : t.mode
+  const mode = short ? 'easy' : t.mode, can = choicesFor(mode, t.stage), a = can.find((x) => x.id === pick) ?? can.find((x) => x.id === t.activity) ?? can[0], check = t.check && !short && a.id === t.check.activity ? t.check : null, length = short ? 'short' : check ? 'check' : 'full'
   const n = t.notch[mode], blocks = blocksFor(mode, t.stage, a.id, n, length), work: Phase = mode === 'easy' ? 'steady' : 'hard', dials = { ...cardioDials(a.id, { ...t, mode }, s), ...check?.dials, ...set_[a.id] }, hard = blocks.filter((b) => b.phase === 'hard'), rest = blocks.find((b) => b.phase === 'rest')
-  const others = choicesFor(mode, t.stage).filter((x) => x.id !== a.id), to = nextStageLine(t)
+  const others = can.filter((x) => x.id !== a.id), to = nextStageLine(t)
   return (
     <div className="screen cd">
       <header className="pagebar"><button type="button" className="icon-btn" onClick={onBack} aria-label="Back"><ArrowLeft size={20} strokeWidth={2.75} /></button><h1>{check ? 'Monthly check' : short ? 'Short and easy' : mode === 'easy' ? 'Easy cardio' : 'Intervals'}</h1><button type="button" className="icon-btn cd-help" onClick={() => setHelp(true)} aria-label="How this is decided"><CircleHelp size={20} strokeWidth={2.5} /></button></header>
@@ -43,7 +43,7 @@ function Ready({ onBack }: { onBack: () => void }) {
         <Strip blocks={blocks} />
         {a.needs && <p className="cd-needs">Needs: {a.needs.toLowerCase()}</p>}
         {check && <p>{check.first ? `Set like the first one, on ${dayName(check.first.day)}, so the two compare. ` : 'The first one: later ones are set the same, so they compare. '}Note the distance at the end.</p>}
-        <div className="cd-alts">{others.length > 0 && <button type="button" className="btn sm" onClick={() => setSwap(true)}><Shuffle size={16} strokeWidth={2.5} aria-hidden="true" /> Not free? Swap</button>}<button type="button" className="btn sm" aria-pressed={short} onClick={() => setShort(!short)}>{short ? 'Back to the full one' : `Only ${SHORT_MIN} minutes`}</button></div>
+        <div className="cd-alts">{others.length > 0 && <button type="button" className="btn sm" onClick={() => setSwap(true)}><Shuffle size={16} strokeWidth={2.5} aria-hidden="true" /> Not free? Swap</button>}<button type="button" className="btn sm" aria-pressed={short} onClick={() => { setShort(!short); setDials({}) }}>{short ? 'Back to the full one' : `Only ${SHORT_MIN} minutes`}</button></div>
       </section>
       <section className="card">
         <h2>Set it up</h2>
@@ -117,7 +117,7 @@ function Logged({ c, onBack }: { c: CardioSession; onBack: () => void }) {
   return (
     <div className="screen cd">
       <div className="cd-won"><Scene stage={t.stage} /><span><Check size={34} strokeWidth={3.5} aria-hidden="true" /></span><h2>{up ? `Stage ${t.stage}` : enough(c) ? 'Well done' : 'Some is something'}</h2><p><b>{c.minutes}</b> minutes</p></div>
-      <section className="card"><ul className="cd-out">{enough(c) || c.minutes >= 15 ? <li>Ticked in Life OS, if it is on your list there.</li> : <li>Kept for what it was. The day is still open if you want the rest later.</li>}{c.km !== undefined && <li>{c.km} km, kept for next month.</li>}{c.minutes >= 15 && <li>A second wind for the Pokédex, up to three a week.</li>}{to && <li>{to}.</li>}</ul></section>
+      <section className="card"><ul className="cd-out">{enough(c) || c.minutes >= 15 || t.doneToday ? <li>Ticked in Life OS, if it is on your list there.</li> : <li>Kept for what it was. The day is still open if you want the rest later.</li>}{c.km !== undefined && <li>{c.km} km, kept for next month.</li>}{c.minutes >= 15 && <li>A second wind for the Pokédex, up to three a week.</li>}{to && <li>{to}.</li>}</ul></section>
       <button type="button" className="btn wide go" onClick={onBack}>Done</button>
     </div>
   )

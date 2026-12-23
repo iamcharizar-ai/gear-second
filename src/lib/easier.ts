@@ -1,5 +1,5 @@
 // A lighter day and a short one, from the same routine. Pure. Neither changes the routine, and a light day is never what the next load is judged by.
-import type { RoutineItem, Workout } from './types'
+import type { ExType, RoutineItem, Workout } from './types'
 import type { Plan } from './stats'
 
 export type Effort = 'light' | 'short'
@@ -18,10 +18,13 @@ export function easier(items: readonly RoutineItem[], effort: Effort, big: (exer
   return out.map((it) => (it.superset && out.filter((x) => x.superset === it.superset).length < 2 ? { ...it, superset: null } : it))
 }
 /** What to lift on a light day, out of what a normal one would ask. */
-export function lightPlan(plan: Plan, step: number, assisted: boolean): Plan {
+export function lightPlan(plan: Plan, step: number, type: ExType): Plan {
   const unit = step > 0 ? step : 2.5
-  const off = (kg: string) => { const n = Number(kg); return kg === '' || !Number.isFinite(n) || n === 0 ? kg : String(Math.round((assisted ? Math.ceil((n * 1.1) / unit) : Math.floor((n * 0.9) / unit)) * unit * 100) / 100) }
-  return { targets: plan.targets.map((t) => ({ kg: off(t.kg), reps: t.reps })), hint: 'Light day: stop with two or three reps left', up: false }
+  // a tenth off, to the nearest load there is and never down to nothing
+  const off = (kg: string) => { const n = Number(kg); return kg === '' || !Number.isFinite(n) || n <= 0 ? kg : String(Math.round(Math.max(1, Math.round((n * (type === 'assisted' ? 1.1 : 0.9)) / unit)) * unit * 100) / 100) }
+  // where the load cannot come down by so little, or there is none, the reps do
+  const fewer = (reps: string) => { const n = Number(reps); return reps === '' || !Number.isFinite(n) ? reps : String(Math.max(1, type === 'duration' ? Math.round(n * 0.75) : n - 3)) }
+  return { targets: plan.targets.map((t) => { const kg = off(t.kg), same = kg === '' || Number(kg) === Number(t.kg) || (type === 'assisted' ? Number(kg) < Number(t.kg) : Number(kg) > Number(t.kg)); return same ? { kg: t.kg, reps: fewer(t.reps) } : { kg, reps: t.reps } }), hint: 'Light day: stop with two or three reps left', up: false }
 }
 /** Sessions the next load and the records are judged by. */
 export const normal = (l: readonly Workout[]): Workout[] => l.filter((w) => w.effort !== 'light')

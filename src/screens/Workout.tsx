@@ -199,7 +199,7 @@ const ExerciseCard = memo(function ExerciseCard({
   const [noteOpen, setNoteOpen] = useState(Boolean(ex.note))
   const [adjustment, setAdjustment] = useState({ id: def.id, kg: stepFor(def.id) })
   const step = adjustment.id === def.id ? adjustment.kg : stepFor(def.id)
-  const plan: Plan = useMemo(() => { const p = planFor(def.type, ex.sets.length, ex.repMin, ex.repMax, prev, step); return easy && prev ? lightPlan(planFor(def.type, ex.sets.length, null, null, prev, step), step, def.type === 'assisted') : p }, [def.type, ex.sets.length, ex.repMin, ex.repMax, prev, step, easy])
+  const plan: Plan = useMemo(() => { const p = planFor(def.type, ex.sets.length, ex.repMin, ex.repMax, prev, step); return easy && prev ? lightPlan(planFor(def.type, ex.sets.length, null, null, prev, step), step, def.type) : p }, [def.type, ex.sets.length, ex.repMin, ex.repMax, prev, step, easy])
   // after weeks away the way back comes first: neither more weight nor "nothing beaten" is any help then
   const back = useMemo(() => comeback(def.type, past.flatMap((w) => w.exercises.filter((x) => x.exerciseId === def.id).map((x) => ({ at: w.finishedAt, sets: x.sets }))), new Date(), step), [def.type, def.id, past, step])
   const { stalled, light } = useMemo(() => { if (back) return { stalled: comebackText(back, def.type), light: back.kg }; const l = normal(past).flatMap((w) => w.exercises.filter((x) => x.exerciseId === def.id).map((x) => x.sets)); return { stalled: stallAdvice(def.type, l, step), light: lighter(def.type, l, step) } }, [back, def.type, def.id, past, step])
