@@ -5,7 +5,7 @@ import { exerciseById, gymSkillsToday, startWorkout, todaysRoutine, useStore, us
 import { practiceDate } from '../arbor-core/day.ts'
 import { dayISO } from '../arbor-core/model.ts'
 import './brief.css'
-import { CardioCard } from '../components/CardioCard'
+import { WindMark } from '../cardio/Scene'
 import { stepFor } from '../lib/steps'
 import { stallAdvice } from '../lib/records'
 import { comeback, comebackText } from '../lib/trend'
@@ -68,6 +68,7 @@ export function Home({
       <header className="brandbar">
         <span className="logo" aria-hidden="true"><Dumbbell size={22} strokeWidth={2.75} /></span>
         <h1>Strong</h1>
+        <button type="button" className={`icon-btn wind-in ${s.cardioActive ? 'live' : ''}`} onClick={onOpenCardio} aria-label={s.cardioActive ? 'Second Wind, cardio under way' : 'Second Wind, cardio'}><WindMark size={22} /></button>
       </header>
 
       {s.active && (
@@ -97,8 +98,6 @@ export function Home({
             : <button type="button" className="btn primary wide" onClick={() => start(today.id)}><Play size={18} strokeWidth={2.75} fill="currentColor" aria-hidden="true" /> Start next workout</button>}
         </section>
       )}
-
-      <CardioCard onOpen={onOpenCardio} />
 
       <button type="button" className="btn wide" onClick={() => start(null)}>
         <Plus size={18} strokeWidth={2.75} aria-hidden="true" /> Start empty workout

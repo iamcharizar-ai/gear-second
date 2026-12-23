@@ -89,6 +89,8 @@ export interface ActiveWorkout {
   startedAt: string
   note: string
   exercises: LiveExercise[]
+  /** the rest under way: after which exercise, since when (ms) and how long; `more` when it is longer because the reps fell */
+  rest?: { uid: string; set: number; at: number; sec: number; more: boolean }
 }
 
 /** A logged set. `kg` is null for bodyweight/duration; `reps` holds seconds for duration. */

@@ -7,6 +7,7 @@ import { History } from './screens/History'
 import { WorkoutScreen } from './screens/Workout'
 import { Session } from './screens/Session'
 import { CardioSessionScreen } from './screens/Cardio'
+import { RestBar } from './components/RestBar'
 import { WindHome } from './cardio/WindHome'
 import './cardio/wind.css'
 import { ExerciseDetail } from './screens/ExerciseDetail'
@@ -126,6 +127,8 @@ export default function App() {
       )}
       {shown.name === 'exercise' && <ExerciseDetail key={shown.id} id={shown.id} onBack={back} onOpenSession={openSession} />}
       {shown.name === 'routine' && <RoutineEditor key={shown.id ?? 'new'} id={shown.id} onDone={back} />}
+
+      {!wind && shown.name !== 'session' && shown.name !== 'routine' && <RestBar low={!tabs} />}
 
       {tabs && (
         <nav className="tabbar" aria-label="Main">

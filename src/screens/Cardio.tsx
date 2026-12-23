@@ -7,21 +7,15 @@ import { PHASE_FEEL, PHASE_NAME, blockAt, blocksFor, nextStageLine, secondsOf, t
 import type { ActiveCardio } from '../lib/types'
 import { Scene } from '../cardio/Scene'
 import { Strip } from '../cardio/Strip'
+import { buzz, chime, wake } from '../lib/chime'
 
 const clock = (sec: number) => { const s = Math.max(0, Math.ceil(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 const long = (sec: number) => (sec % 60 ? `${sec} s` : `${sec / 60} min`)
 
-// ── the sound and buzz at each change, so the phone can lie on the machine ──
-let ctx: AudioContext | null = null
-/** Browsers only allow sound after a tap, so this is called from one. */
-const wake = () => { try { ctx ??= new AudioContext(); void ctx.resume() } catch { /* no sound here */ } }
+// the sound and buzz at each change, so the phone can lie on the machine
 function signal(phase: Phase | null) {
-  try { navigator.vibrate?.(phase === 'hard' ? [250, 100, 250] : 250) } catch { /* no buzz here */ }
-  if (!ctx || ctx.state !== 'running') return
-  for (const [i, f] of (phase === 'hard' ? [660, 880, 1175] : phase === null ? [660, 660, 990] : [660, 495]).entries()) {
-    const o = ctx.createOscillator(), g = ctx.createGain(), at = ctx.currentTime + i * 0.18
-    o.frequency.value = f; g.gain.setValueAtTime(0.25, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.16); o.connect(g).connect(ctx.destination); o.start(at); o.stop(at + 0.17)
-  }
+  buzz(phase === 'hard' ? [250, 100, 250] : 250)
+  chime(phase === 'hard' ? [660, 880, 1175] : phase === null ? [660, 660, 990] : [660, 495])
 }
 
 const Settings = ({ a, phase, n }: { a: Activity; phase: Phase; n: number }) => <dl className="cd-set">{a.settings(phase, n).map((s) => <div key={s.label}><dt>{s.label}</dt><dd>{s.value}</dd></div>)}</dl>

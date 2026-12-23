@@ -1,6 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { MUSCLE_LABEL } from '../data/exercises'
 import { blankExercise, discardWorkout, exerciseById, finishWorkout, getState, updateActive, useStore } from '../lib/store'
+import { restAfter } from '../lib/rest'
+import { wake } from '../lib/chime'
 import { stepFor, saveStep, steps } from '../lib/steps'
 import { lighter, stallAdvice } from '../lib/records'
 import { comeback, comebackText } from '../lib/trend'
@@ -223,7 +225,8 @@ const ExerciseCard = memo(function ExerciseCard({
 
   const tick = (i: number) => {
     const set = ex.sets[i]
-    if (set.done) return setSet(ex.uid, i, { done: false })
+    // a tick taken back takes its rest with it
+    if (set.done) { setSet(ex.uid, i, { done: false }); return updateActive((w) => (w.rest?.uid === ex.uid && w.rest.set === i ? { ...w, rest: undefined } : w)) }
     const t = ghost(i)
     let kg = set.kg
     if (hasKg && kg === '') kg = isNum(t.kg) ? t.kg : def.type === 'weight' ? '' : '0'
@@ -231,6 +234,8 @@ const ExerciseCard = memo(function ExerciseCard({
     if (hasKg && kg === '') return focus(i, 'kg')
     if (reps === '' || reps === '0') return focus(i, 'reps')
     setSet(ex.uid, i, { kg, reps, done: true })
+    wake()
+    updateActive((w) => { const r = restAfter(w.exercises, ex.uid, i, (id) => exerciseById(id)); return { ...w, rest: r ? { uid: ex.uid, set: i, at: Date.now(), ...r } : undefined } })
     onTicked(ex.uid, i)
   }
 

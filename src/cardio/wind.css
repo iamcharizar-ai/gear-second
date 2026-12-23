@@ -2,7 +2,7 @@
    one colour everywhere: on the strip, behind the clock, on the bars. */
 :root { --sky: #d3ecff; --deep: #0b2f5c; --blue-w: #1463d8; --coral: #ff6f52; --lean: 'Barlow Condensed', 'Space Grotesk', system-ui, sans-serif; }
 html.wind-on, html.wind-on body { background: var(--sky); }
-.wind, .sw-door { --ink: var(--deep); --ink-2: #3f5f86; --grid: #d6e6f5; --card: #fff; --warm: #ffd78a; --steady: #8cc8ff; --hard: var(--coral); --rest: #a9ecd6; --cool: #cfd3ff; color: var(--deep); }
+.wind { --ink: var(--deep); --ink-2: #3f5f86; --grid: #d6e6f5; --card: #fff; --warm: #ffd78a; --steady: #8cc8ff; --hard: var(--coral); --rest: #a9ecd6; --cool: #cfd3ff; color: var(--deep); }
 .wind { background: linear-gradient(#d3ecff, #f3faff 460px); }
 .wind .p-warm, .wind.p-warm { --p: var(--warm); } .wind .p-steady { --p: var(--steady); } .wind .p-hard { --p: var(--hard); } .wind .p-rest { --p: var(--rest); } .wind .p-cool { --p: var(--cool); } .wind .p-warm { --p: var(--warm); }
 .wind h1, .wind h2, .wind .pagebar h1 { font-family: var(--lean); font-weight: 700; font-style: italic; text-transform: none; letter-spacing: 0; line-height: 1.05; }
@@ -56,6 +56,3 @@ html.wind-on, html.wind-on body { background: var(--sky); }
 .cd-swap, .cd-how { display: flex; flex-direction: column; gap: 12px; } .cd-swap .btn span { display: flex; flex-direction: column; } .cd-swap small { font-weight: 500; } .cd-how h2 { flex: 1; } .cd-out { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
 .cd-won { display: flex; flex-direction: column; align-items: center; gap: 6px; } .cd-won .sw-scene { height: 200px; border-radius: 28px; background: linear-gradient(#8fcbff, #cfeaff); } .cd-won > span { display: grid; place-items: center; width: 76px; height: 76px; margin-top: -44px; border-radius: 50%; border: 6px solid #fff; background: #0a7a61; color: #fff; z-index: 1; } .wind .cd-won h2 { font-size: 40px; } .cd-won p { font-weight: 600; }
 
-/* the door on Strong's home */
-.sw-door { display: flex; align-items: center; gap: 14px; width: 100%; padding: 18px; text-align: left; border-radius: 24px; background: linear-gradient(100deg, #8fcbff, #d9f0ff); box-shadow: 0 8px 24px rgba(11, 47, 92, 0.2); } .sw-door:active { transform: scale(0.985); }
-.sw-door > span { flex: 1; min-width: 0; } .sw-door b { display: block; font: italic 700 28px/1 var(--lean); } .sw-door small { font-size: 15px; font-weight: 600; } .sw-door em { font-style: normal; font-weight: 700; color: #fff; background: var(--blue-w); padding: 10px 16px; border-radius: 999px; }

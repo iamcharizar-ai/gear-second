@@ -45,12 +45,16 @@ Built as a lean, one-person replacement for the core loop of big workout apps: *
 
 - `src/cardio/activities.ts`: the ways to do it (cycle, treadmill, cross trainer, stairs, ground sprints, boxing bag), each with how to set it up and what to set. **To add one, add an entry here**, and its id to a rotation in `coach.ts` if the coach may pick it by itself.
 - `src/cardio/coach.ts`: the plan. Pure, and nothing about it is stored: the sessions done so far decide the next one. Mostly easy, one interval day a week from stage 3 (six days apart, never on leg day), five stages, a notch up or down from how each one felt, a stage back after two weeks away. `tools/cardio.test.mjs`.
-- `src/cardio/WindHome.tsx`, `Scene.tsx`, `wind.css`: its home, progress and look. `src/components/CardioCard.tsx` is the door to it on Strong's home.
+- `src/cardio/WindHome.tsx`, `Scene.tsx`, `wind.css`: its home, progress and look. The wind button on Strong's home and Life OS's cardio row are the ways in; neither side shows the other's work.
 - `src/screens/Cardio.tsx`: set-up, the timer (it survives a closed tab), how it felt.
 
 The numbers are starting guesses for a beginner, not measurements: the talk test on the screen is the gauge.
 
 A session is a `cardio` event; deleting one writes `cardio_delete`. The band usually records the same session, and it counts once (Pokedex `core/cardio.ts`, Life OS `bridge/cardio.ts`).
+
+## Rest between sets
+
+Ticking a set starts the rest by itself: 4 min after heavy leg and hinge work, 3 after other compounds, 2 after isolation and between the two moves of a superset. Three or more reps lost at the same load make it a minute longer, up to 5. `src/lib/rest.ts` decides (`tools/rest.test.mjs`), `src/components/RestBar.tsx` shows it with what is next, +30 s and skip; the next set can always be ticked early. It counts to a moment, so a locked phone or a reload changes nothing. The workout screen keeps the screen on; the sound is scheduled ahead on the audio clock, but whether a phone plays it with the screen off is up to the phone, and has not been tried on one.
 
 ## The routine
 
