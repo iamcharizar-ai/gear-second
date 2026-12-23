@@ -46,6 +46,9 @@ Built as a lean, one-person replacement for the core loop of big workout apps: *
 - `src/cardio/coach.ts`: the plan. Pure, and nothing about it is stored: the sessions done so far decide the next one. Mostly easy, one interval day a week from stage 3 (six days apart, never on leg day), five stages, a notch up or down from how each one felt, a stage back after two weeks away. `tools/cardio.test.mjs`.
 - `src/cardio/WindHome.tsx`, `Scene.tsx`, `wind.css`: its home, progress and look. The wind button on Strong's home and Life OS's cardio row are the ways in; neither side shows the other's work.
 - `src/screens/Cardio.tsx`: set-up, the timer (it survives a closed tab), how it felt.
+- `src/cardio/route.ts`: the way to the review date: the stage, and the same session on the same machine once a month.
+
+**A session cut short** (under 80% of the plan and under 15 minutes) is kept as `cardio_part`: it counts towards the stage for the share that was done, leaves the day open, and does not tick Life OS. A **short session** (12 minutes) is there for a tight day. The **monthly check** is an easy 20 minutes on the same machine at the same settings; the distance is the result. Each machine remembers what it was last set to. Minutes the band saw elsewhere are read as context, are never added to the plan twice, and never move a stage.
 
 The numbers are starting guesses for a beginner, not measurements: the talk test on the screen is the gauge.
 
@@ -54,6 +57,10 @@ A session is a `cardio` event; deleting one writes `cardio_delete`. The band usu
 ## Rest between sets
 
 Ticking a set starts the rest by itself: 4 min after heavy leg and hinge work, 3 after other compounds, 2 after isolation and between the two moves of a superset. Three or more reps lost at the same load make it a minute longer, up to 5. `src/lib/rest.ts` decides (`tools/rest.test.mjs`), `src/components/RestBar.tsx` shows it with what is next, +30 s and skip; the next set can always be ticked early. It counts to a moment, so a locked phone or a reload changes nothing. The workout screen keeps the screen on; the sound is scheduled ahead on the audio clock, but whether a phone plays it with the screen off is up to the phone, and has not been tried on one.
+
+## Lighter days and the review date
+
+Home can start today's workout **lighter** (the same exercises, fewer sets, less load) or **short** (about ten sets, the big lifts first). The saved routine is not touched, and a lighter day never pulls the next suggestion down (`src/lib/easier.ts`). `src/lib/targets.ts` follows a few lifts that stand for the split, under normal sessions only, with an expected and a stretch set for the review date (an estimate, worked out again each time). Body measurements are optional, sit apart from strength and are `body_tape` events.
 
 ## The routine
 
