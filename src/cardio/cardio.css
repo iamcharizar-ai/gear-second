@@ -1,0 +1,28 @@
+/* Cardio wears blue where strength wears yellow; each kind of stretch has its own colour, the same on the strip and behind the clock. */
+.cd { --warm: var(--orange); --steady: var(--blue); --hard: var(--red); --rest: var(--mint); --cool: var(--violet); }
+.cd .pagebar h1 { flex: 1; min-width: 0; font-size: 21px; line-height: 1.1; }
+.cd .p-warm, .cd.p-warm { --p: var(--warm); } .cd .p-steady, .cd.p-steady { --p: var(--steady); } .cd .p-hard, .cd.p-hard { --p: var(--hard); } .cd .p-rest, .cd.p-rest { --p: var(--rest); } .cd .p-cool, .cd.p-cool { --p: var(--cool); }
+.cd-hero { background: var(--blue); gap: 8px; align-items: flex-start; }
+.cd-hero h2 { font-size: 24px; line-height: 1.1; }
+.cd-hero .cd-strip { width: 100%; margin: 4px 0; }
+.cd-min { font-weight: 700; } .cd-min b { font-family: var(--display); font-weight: 400; font-size: 40px; line-height: 1; }
+.cd-needs { font-weight: 700; }
+.cd-strip { display: flex; height: 22px; border: 2px solid var(--ink); border-radius: 7px; overflow: hidden; background: var(--ink); gap: 2px; }
+.cd-strip i { position: relative; flex-basis: 0; min-width: 3px; background: var(--p); }
+.cd-strip u { position: absolute; inset: 0 auto 0 0; background: rgba(17, 17, 17, 0.55); }
+.cd-steps { padding-left: 22px; display: flex; flex-direction: column; gap: 8px; } .cd-steps li::marker { font-weight: 700; }
+.cd-set { display: flex; flex-wrap: wrap; gap: 10px; }
+.cd-set div { flex: 1 1 120px; padding: 8px 12px; background: var(--card); border: 2px solid var(--ink); border-radius: 10px; }
+.cd-set dt { font-size: 13px; font-weight: 700; color: var(--ink-2); } .cd-set dd { font-weight: 700; font-size: 20px; line-height: 1.2; }
+.cd-stop { text-align: center; }
+.cd .btn.go { background: var(--blue); } .cd .btn.go:hover:not(:disabled) { background: #96c4ff; }
+.cd-now { background: var(--p); align-items: center; text-align: center; gap: 10px; transition: background 300ms; }
+.cd-now h2 { font-size: 24px; } .cd-now .cd-set { width: 100%; }
+.cd-clock { font-family: var(--display); font-size: clamp(72px, 26vw, 120px); line-height: 1; }
+.cd-feel { font-weight: 600; min-height: 2.8em; }
+.cd-next { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
+.cd-buttons { display: flex; flex-direction: column; gap: 12px; }
+.cd-felt { gap: 2px; } .cd-felt b { font-family: var(--display); font-weight: 400; font-size: 20px; } .cd-felt small { font-size: 14px; }
+.cd-felt.f-easy { background: var(--mint); } .cd-felt.f-right { background: var(--blue); } .cd-felt.f-hard { background: var(--orange); }
+.cd-swap, .cd-how { display: flex; flex-direction: column; gap: 12px; } .cd-swap .btn span { display: flex; flex-direction: column; } .cd-swap small { font-weight: 500; }
+.cd-how h2 { flex: 1; } .cd-out { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-weight: 600; }

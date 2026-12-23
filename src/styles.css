@@ -380,3 +380,13 @@ button.card:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(-
 .reward { image-rendering: pixelated; flex: none; }
 .today-head { display: flex; align-items: center; gap: 12px; }
 .reward-line { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }
+
+/* ── cardio card on Home (the screen itself: cardio/cardio.css) ── */
+.today.cardio { background: var(--blue); }
+.today.cardio.done { background: var(--mint); }
+.today.cardio .muted { color: var(--ink); }
+.cardio-mark { width: 48px; height: 48px; flex: none; display: grid; place-items: center; background: var(--card); border: var(--bw) solid var(--ink); border-radius: 12px; }
+.today.cardio .btn { margin-top: 6px; }
+.btn.go { background: var(--card); }
+.cardio-resume { background: var(--blue); }
+.cardio-row .session-top .icon-btn { width: 40px; height: 40px; }

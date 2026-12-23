@@ -6,6 +6,7 @@ import { Home } from './screens/Home'
 import { History } from './screens/History'
 import { WorkoutScreen } from './screens/Workout'
 import { Session } from './screens/Session'
+import { Cardio } from './screens/Cardio'
 import { ExerciseDetail } from './screens/ExerciseDetail'
 import { RoutineEditor } from './screens/RoutineEditor'
 
@@ -13,6 +14,7 @@ type View =
   | { name: 'home' }
   | { name: 'history' }
   | { name: 'workout' }
+  | { name: 'cardio' }
   | { name: 'session'; id: string; celebrate?: boolean }
   | { name: 'exercise'; id: string }
   | { name: 'routine'; id: string | null }
@@ -29,6 +31,8 @@ export default function App() {
   const s = useStore()
   const [view, setView] = useState<View>(() => {
     // A reload keeps history.state; the "workout complete" moment should only show once.
+    // Life OS's cardio row opens it here
+    if (!history.state?.view && new URLSearchParams(location.search).get('open') === 'cardio') return { name: 'cardio' }
     const v = (history.state?.view as View) ?? { name: 'home' }
     // the Stats screen moved to Vitals: an old history entry for it lands on Home
     if ((v.name as string) === 'stats') return { name: 'home' }
@@ -40,6 +44,8 @@ export default function App() {
   viewRef.current = view
 
   useEffect(() => {
+    // opened straight on cardio from Life OS: Home stands behind it, so back leads there
+    if (viewRef.current.name === 'cardio' && !history.state?.view) { history.replaceState({ view: { name: 'home' } }, ''); history.pushState({ view: viewRef.current }, ''); return }
     history.replaceState({ view: viewRef.current }, '')
   }, [])
 
@@ -85,7 +91,7 @@ export default function App() {
 
   return (
     <div className={`app ${tabs ? 'has-tabs' : ''}`}>
-      {shown.name === 'home' && <Home onOpenWorkout={() => go({ name: 'workout' })} onEditRoutine={editRoutine} onOpenSession={openSession} />}
+      {shown.name === 'home' && <Home onOpenWorkout={() => go({ name: 'workout' })} onOpenCardio={() => go({ name: 'cardio' })} onEditRoutine={editRoutine} onOpenSession={openSession} />}
       {shown.name === 'history' && <History onOpenSession={openSession} />}
       {shown.name === 'workout' && (
         <WorkoutScreen
@@ -94,6 +100,7 @@ export default function App() {
           onOpenExercise={openExercise}
         />
       )}
+      {shown.name === 'cardio' && <Cardio onBack={back} />}
       {shown.name === 'session' && (
         <Session
           key={shown.id}

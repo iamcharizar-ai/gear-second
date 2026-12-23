@@ -104,6 +104,22 @@ export interface DoneExercise {
   sets: DoneSet[]
 }
 
+/** A cardio session under way: what was decided when it began, and the clock. */
+export interface ActiveCardio {
+  id: string
+  activity: string
+  mode: 'easy' | 'intervals'
+  stage: number
+  notch: number
+  startedAt: string
+  /** ms, set while paused */
+  pausedAt: number | null
+  /** ms spent paused so far */
+  pausedMs: number
+  /** seconds done, once it was ended: only how it felt is left to say */
+  ended?: number
+}
+
 export interface Workout {
   practiceDay?: string
   id: string

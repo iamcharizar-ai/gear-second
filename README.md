@@ -39,6 +39,18 @@ Built as a lean, one-person replacement for the core loop of big workout apps: *
 - `src/data/templates.ts` — seeded routines
 - `src/screens/` — Home, Stats, Workout, Session (finish summary), History, ExerciseDetail, RoutineEditor
 
+## Cardio
+
+The blue card on Home. It needs no gym session, and it decides everything: what to do, for how long, and what to set the machine to.
+
+- `src/cardio/activities.ts`: the ways to do it (cycle, treadmill, cross trainer, stairs, ground sprints, boxing bag), each with how to set it up and what to set. **To add one, add an entry here**, and its id to a rotation in `coach.ts` if the coach may pick it by itself.
+- `src/cardio/coach.ts`: the plan. Pure, and nothing about it is stored: the sessions done so far decide the next one. Mostly easy, one interval day a week from stage 3 (six days apart, never on leg day), five stages, a notch up or down from how each one felt, a stage back after two weeks away. `tools/cardio.test.mjs`.
+- `src/screens/Cardio.tsx`: set-up, the timer (it survives a closed tab), how it felt.
+
+The numbers are starting guesses for a beginner, not measurements: the talk test on the screen is the gauge.
+
+A session is a `cardio` event; deleting one writes `cardio_delete`. The band usually records the same session, and it counts once (Pokedex `core/cardio.ts`, Life OS `bridge/cardio.ts`).
+
 ## The routine
 
 The seeded weekly split (seven short sessions, specialised for side delts, upper chest, lats and mid/upper back) is explained exercise by exercise in [ROUTINE.md](ROUTINE.md). Home shows today's session; edit any routine freely, your edits are never overwritten by a later seed.
@@ -48,7 +60,8 @@ The seeded weekly split (seven short sessions, specialised for side delts, upper
 Strong shares one append-only event ledger (a Supabase table) with **Life OS** (habits) and **Arbor** (calisthenics skill tree):
 
 - Finishing a workout writes a `workout` event. Life OS ticks its Gym habit from it (and locks Gym from being ticked by hand).
-- Workouts and routines sync between your devices through the same ledger.
+- Finishing cardio writes a `cardio` event. It ticks the item with the id `cardio` in Life OS's plan, if there is one, and is the day's cardio in the Pokedex.
+- Workouts, cardio and routines sync between your devices through the same ledger.
 - The Arbor coach picks one or two calisthenics skills that need the gym each day; they appear as **Skill work** at the top of the workout, and ticking them logs the practice for Arbor.
 - **Google Health (off):** Strong can send finished workouts to Google Health as Strength training sessions, but it is switched off because the Fitbit Air already logs each workout there. To use it: `VITE_HEALTH_PUSH=1` here, `WORKOUT_PUSH=on` in Life OS, and the daily cron back in its `vercel.json`. How it works: finished workouts go as Strength training sessions (sets in the notes). Strong only nudges Life OS (`/api/workout-push`, override the host with `VITE_LIFEOS_URL`); Life OS holds the Google sign-in, reads the workout from the ledger and sends it once. A daily Life OS run catches any nudge that never arrived. Setup is in Life OS's `server/workout-push.ts`.
 

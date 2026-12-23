@@ -5,6 +5,7 @@ import { exerciseById, gymSkillsToday, startWorkout, todaysRoutine, useStore, us
 import { practiceDate } from '../arbor-core/day.ts'
 import { dayISO } from '../arbor-core/model.ts'
 import './brief.css'
+import { CardioCard } from '../components/CardioCard'
 import { stepFor } from '../lib/steps'
 import { stallAdvice } from '../lib/records'
 import { comeback, comebackText } from '../lib/trend'
@@ -17,10 +18,12 @@ import { cleanName } from '../data/rewards'
 
 export function Home({
   onOpenWorkout,
+  onOpenCardio,
   onEditRoutine,
   onOpenSession,
 }: {
   onOpenWorkout: () => void
+  onOpenCardio: () => void
   onEditRoutine: (id: string | null) => void
   onOpenSession: (id: string) => void
 }) {
@@ -94,6 +97,8 @@ export function Home({
             : <button type="button" className="btn primary wide" onClick={() => start(today.id)}><Play size={18} strokeWidth={2.75} fill="currentColor" aria-hidden="true" /> Start next workout</button>}
         </section>
       )}
+
+      <CardioCard onOpen={onOpenCardio} />
 
       <button type="button" className="btn wide" onClick={() => start(null)}>
         <Plus size={18} strokeWidth={2.75} aria-hidden="true" /> Start empty workout
