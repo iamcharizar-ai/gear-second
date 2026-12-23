@@ -24,7 +24,6 @@ Built as a lean, one-person replacement for the core loop of big workout apps: *
     npm install
     npm run dev      # http://localhost:5173
     npm run build
-    npm run icons    # regenerate the PWA icons
 
 ## Code map
 
