@@ -6,6 +6,7 @@ import { wake } from '../lib/chime'
 import { stepFor, saveStep, steps } from '../lib/steps'
 import { lighter, stallAdvice } from '../lib/records'
 import { comeback, comebackText } from '../lib/trend'
+import { EFFORT, lightPlan, normal } from '../lib/easier'
 import { fmtSetShort, planFor, previousSets, type Plan } from '../lib/stats'
 import { linkNext, move, normalize, remove, supersetLabels, unlink } from '../lib/supersets'
 import type { DoneSet, Exercise, LiveExercise, LiveSet, Workout as Finished } from '../lib/types'
@@ -117,6 +118,7 @@ export function WorkoutScreen({
       </header>
 
       <div className="workout-meta">
+        {w.effort && <span className="effort-tag">{EFFORT[w.effort].name} day</span>}
         <span><b>{done}</b> sets done</span>
         <span>{w.exercises.length} exercises</span>
       </div>
@@ -136,7 +138,8 @@ export function WorkoutScreen({
           key={e.uid}
           ex={e}
           def={exerciseById(e.exerciseId, s)}
-          prev={previousSets(e.exerciseId, s.workouts)}
+          prev={previousSets(e.exerciseId, normal(s.workouts))}
+          easy={w.effort === 'light'}
           past={s.workouts}
           ssLetter={e.superset ? labels.get(e.superset)?.letter ?? null : null}
           ssColor={e.superset ? labels.get(e.superset)?.color ?? null : null}
@@ -176,11 +179,12 @@ export function WorkoutScreen({
 }
 
 const ExerciseCard = memo(function ExerciseCard({
-  ex, def, prev, past, ssLetter, ssColor, first, last, nextInGroup, onTicked, onInfo, onReplace,
+  ex, def, prev, easy, past, ssLetter, ssColor, first, last, nextInGroup, onTicked, onInfo, onReplace,
 }: {
   ex: LiveExercise
   def: Exercise
   prev: DoneSet[] | null
+  easy: boolean
   past: Finished[]
   ssLetter: string | null
   ssColor: string | null
@@ -195,10 +199,10 @@ const ExerciseCard = memo(function ExerciseCard({
   const [noteOpen, setNoteOpen] = useState(Boolean(ex.note))
   const [adjustment, setAdjustment] = useState({ id: def.id, kg: stepFor(def.id) })
   const step = adjustment.id === def.id ? adjustment.kg : stepFor(def.id)
-  const plan: Plan = useMemo(() => planFor(def.type, ex.sets.length, ex.repMin, ex.repMax, prev, step), [def.type, ex.sets.length, ex.repMin, ex.repMax, prev, step])
+  const plan: Plan = useMemo(() => { const p = planFor(def.type, ex.sets.length, ex.repMin, ex.repMax, prev, step); return easy && prev ? lightPlan(planFor(def.type, ex.sets.length, null, null, prev, step), step, def.type === 'assisted') : p }, [def.type, ex.sets.length, ex.repMin, ex.repMax, prev, step, easy])
   // after weeks away the way back comes first: neither more weight nor "nothing beaten" is any help then
   const back = useMemo(() => comeback(def.type, past.flatMap((w) => w.exercises.filter((x) => x.exerciseId === def.id).map((x) => ({ at: w.finishedAt, sets: x.sets }))), new Date(), step), [def.type, def.id, past, step])
-  const { stalled, light } = useMemo(() => { if (back) return { stalled: comebackText(back, def.type), light: back.kg }; const l = past.flatMap((w) => w.exercises.filter((x) => x.exerciseId === def.id).map((x) => x.sets)); return { stalled: stallAdvice(def.type, l, step), light: lighter(def.type, l, step) } }, [back, def.type, def.id, past, step])
+  const { stalled, light } = useMemo(() => { if (back) return { stalled: comebackText(back, def.type), light: back.kg }; const l = normal(past).flatMap((w) => w.exercises.filter((x) => x.exerciseId === def.id).map((x) => x.sets)); return { stalled: stallAdvice(def.type, l, step), light: lighter(def.type, l, step) } }, [back, def.type, def.id, past, step])
   const lightened = light !== null && ex.sets.every((x) => x.done || x.kg === String(light))
   const hasKg = def.type !== 'bodyweight' && def.type !== 'duration'
   const kgHead = def.type === 'weighted' ? '+KG' : def.type === 'assisted' ? '-KG' : 'KG'

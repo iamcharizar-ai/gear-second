@@ -11,11 +11,13 @@ import { RestBar } from './components/RestBar'
 import { WindHome } from './cardio/WindHome'
 import './cardio/wind.css'
 import { ExerciseDetail } from './screens/ExerciseDetail'
+import { Targets } from './screens/Targets'
 import { RoutineEditor } from './screens/RoutineEditor'
 
 type View =
   | { name: 'home' }
   | { name: 'history' }
+  | { name: 'targets' }
   | { name: 'workout' }
   // the cardio side, Second Wind: its home, and a session
   | { name: 'cardio'; tab?: 'today' | 'progress' }
@@ -104,7 +106,8 @@ export default function App() {
 
   return (
     <div className={`app ${tabs ? 'has-tabs' : ''} ${wind ? 'wind' : ''}`}>
-      {shown.name === 'home' && <Home onOpenWorkout={() => go({ name: 'workout' })} onOpenCardio={() => go({ name: 'cardio' })} onEditRoutine={editRoutine} onOpenSession={openSession} />}
+      {shown.name === 'home' && <Home onOpenWorkout={() => go({ name: 'workout' })} onOpenCardio={() => go({ name: 'cardio' })} onEditRoutine={editRoutine} onOpenSession={openSession} onOpenTargets={() => go({ name: 'targets' })} />}
+      {shown.name === 'targets' && <Targets onBack={back} onOpenExercise={openExercise} />}
       {shown.name === 'history' && <History onOpenSession={openSession} />}
       {shown.name === 'workout' && (
         <WorkoutScreen

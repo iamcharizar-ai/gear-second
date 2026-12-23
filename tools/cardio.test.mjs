@@ -2,12 +2,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ACTIVITIES, activityOf, choicesFor } from '../src/cardio/activities.ts'
-import { blockAt, blocksFor, daysApart, decide, nextStageLine, secondsOf, standing, weekMinutes } from '../src/cardio/coach.ts'
+import { blockAt, blocksFor, checkDue, comparable, credit, daysApart, decide, dialsFor, elsewhere, nextStageLine, secondsOf, settingsFor, standing, weekMinutes } from '../src/cardio/coach.ts'
 const D0 = Date.parse('2027-01-04T12:00:00Z'), day = (n) => new Date(D0 + n * 86400000).toISOString().slice(0, 10)
 let id = 0
 const done = (n, o = {}) => ({ id: `s${id++}`, activity: 'cycle', mode: 'easy', stage: 1, planned: 20, minutes: 20, startedAt: `${day(n)}T10:00:00Z`, finishedAt: `${day(n)}T10:20:00Z`, day: day(n), feel: 'right', ...o })
 /** do whatever the coach says, on the days given */
-const follow = (days, feel = () => 'right', legs = () => false) => { const all = [], log = []; for (const n of days) { const t = decide(all, day(n), legs(n)); log.push(t); all.push(done(n, { activity: t.activity, mode: t.mode, stage: t.stage, planned: t.minutes, minutes: t.minutes, feel: feel(n, t) })) } return { all, log } }
+const follow = (days, feel = () => 'right', legs = () => false) => { const all = [], log = []; for (const n of days) { const t = decide(all, day(n), legs(n)); log.push(t); all.push(done(n, { activity: t.activity, mode: t.mode, stage: t.stage, planned: t.minutes, minutes: t.minutes, feel: feel(n, t), ...(t.check ? { check: true, dials: t.check.dials } : {}) })) } return { all, log } }
 const four = Array.from({ length: 80 }, (_, i) => Math.floor(i / 4) * 7 + [0, 2, 4, 5][i % 4])
 
 test('day one: twenty easy minutes on the cycle, and never intervals before a base', () => {
@@ -55,4 +55,36 @@ test('the list: every activity can be set up in every stretch it has; the unknow
 })
 test('minutes by calendar week, Monday first, the two kinds apart, over a new year', () => {
   const w = weekMinutes([done(0), done(6, { minutes: 30 }), done(7, { mode: 'intervals', minutes: 31 }), done(-1, { minutes: 9 })], day(8), 3); assert.deepEqual(w, [{ from: '2026-12-28', easy: 9, hard: 0 }, { from: '2027-01-04', easy: 50, hard: 0 }, { from: '2027-01-11', easy: 0, hard: 31 }])
+})
+
+test('stopped after six minutes: kept, a little of the week, and neither the day, the week nor the stage is taken for done', () => {
+  const six = (n) => done(n, { minutes: 6 }), t = decide([six(0)], day(0)); assert.deepEqual([t.doneToday, t.cut, t.rest, t.week, t.have, t.minutes], [null, 6, false, 0.3, 0, 20])
+  const w = [0, 1, 3, 5].map(six); assert.equal(decide(w, day(6)).rest, false); assert.equal(decide(w, day(6)).week, 1.2); assert.equal(decide([...w, done(6)], day(6)).rest, true, 'done for today')
+  // two halves on one day are that day's session, and a break is still a break from the last thing done
+  assert.ok(decide([done(0, { minutes: 9 }), done(0, { minutes: 9, startedAt: `${day(0)}T18:00:00Z` })], day(0)).doneToday); assert.equal(decide([done(0), six(10)], day(20)).back, 0)
+  // an interval day given up in the warm-up is still to come
+  const { all } = follow(four.slice(0, 14)), n = four[14]; assert.equal(decide(all, day(n)).mode, 'intervals'); assert.equal(decide([...all, done(n, { mode: 'intervals', stage: 3, planned: 30, minutes: 7 })], day(n + 1)).mode, 'intervals')
+})
+test('the short version closes the day, is part of a week, and leaves the stage where it is', () => {
+  const s = done(0, { stage: 2, planned: 12, minutes: 12, short: true }), t = decide([s], day(0)); assert.ok(t.doneToday); assert.equal(credit({ ...s }), 0.4); assert.equal(standing([s], day(0)).have, 0)
+  assert.equal(secondsOf(blocksFor('intervals', 5, 'cycle', 0, 'short')), 720); assert.equal(blocksFor('intervals', 5, 'cycle', 0, 'short').some((b) => b.phase === 'hard'), false)
+})
+test('a machine is set as it was left, a step on for how that felt; the seat stays', () => {
+  const a = activityOf('cycle'), at = (n, dials, o = {}) => done(n, { dials, ...o }); assert.deepEqual(dialsFor([], a, 'easy', 0, day(0)), { level: 5 })
+  assert.deepEqual(dialsFor([at(0, { level: 7, seat: 12 })], a, 'easy', 0, day(1)), { level: 7, seat: 12 }); assert.equal(dialsFor([at(0, { level: 7 }, { feel: 'easy' })], a, 'easy', 1, day(1)).level, 8); assert.equal(dialsFor([at(0, { level: 7 }, { feel: 'hard' })], a, 'easy', -1, day(1)).level, 6)
+  assert.equal(dialsFor([at(0, { level: 7 })], a, 'easy', 0, day(20)).level, 6, 'a break'); assert.deepEqual(dialsFor([at(0, { level: 7, seat: 12 })], a, 'intervals', 0, day(1)), { level: 8, seat: 12 }); assert.deepEqual(dialsFor([at(0, { level: 7 })], activityOf('cross'), 'easy', 0, day(1)), { level: 5 }, 'another machine is another machine')
+  assert.deepEqual(settingsFor(a, 'steady', 0, { level: 9 })[0], { label: 'Level', value: '9' }); assert.equal(settingsFor(a, 'warm', 0, { level: 9 })[0].value, '3'); assert.equal(settingsFor(activityOf('treadmill'), 'steady', 0, { speed: 5.2 })[1].value, '5.2 km/h')
+})
+test('the check: once the machine is known, once a month, at the first one\'s setting, and only like is set against like', () => {
+  const three = [0, 1, 3].map((n) => done(n, { dials: { level: 6, seat: 9 } })); assert.equal(checkDue(three.slice(0, 2), day(4), 0), null)
+  const c = checkDue(three, day(5), 0); assert.deepEqual([c.activity, c.dials.level, c.first], ['cycle', 6, null]); assert.equal(decide(three, day(5)).minutes, 20)
+  const one = [...three, done(5, { check: true, dials: { level: 6, seat: 9 }, km: 7, feel: 'easy' })]; assert.equal(standing(one, day(6)).notch.easy, 0, 'a fixed setting is not a verdict'); assert.equal(checkDue(one, day(20), 0), null)
+  const feb = checkDue([...one, done(20, { dials: { level: 8 } }), done(26, { dials: { level: 9 } })], day(32), 3); assert.equal(feb.dials.level, 6); assert.equal(feb.first.km, 7)
+  assert.equal(comparable([...one, done(32, { check: true, dials: { level: 6, seat: 10 }, km: 7.3 })]).length, 2); assert.equal(comparable([...one, done(32, { check: true, dials: { level: 8 }, km: 7.3 })]).length, 1)
+})
+test('cardio the band has and Strong does not is part of the week, once; what both have is one session', () => {
+  const at = (n) => done(n, { startedAt: `${day(n)}T12:00:00`, finishedAt: `${day(n)}T12:20:00` }); assert.deepEqual(elsewhere([at(0)], { [day(0)]: { min: 22 }, [day(1)]: { min: 30 }, [day(2)]: { min: 4 } }), { [day(1)]: 30 })
+  const t = decide([at(0)], day(2), false, { [day(0)]: { min: 22 }, [day(1)]: { min: 30 } }); assert.deepEqual([t.week, t.other.week, t.have, t.rest], [2, 30, 1, false]); assert.equal(decide([], day(1), false, { [day(1)]: { min: 30 } }).rest, true, 'a run outside was today\'s')
+  // begun after midnight, filed under the evening before, and the band has it on the next date
+  assert.deepEqual(elsewhere([done(0, { startedAt: `${day(1)}T00:30:00` })], { [day(1)]: { min: 21 } }), {})
 })

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, CircleHelp, Pause, Play, Shuffle, Square, X } from 'lucide-react'
-import { CARDIO_MIN_SEC, cardioBlocks, cardioElapsed, cardioToday, discardCardio, endCardio, logCardio, pauseCardio, startCardio, useStore } from '../lib/store'
+import { CARDIO_MIN_SEC, cardioBlocks, cardioDials, cardioElapsed, cardioToday, discardCardio, endCardio, logCardio, pauseCardio, setCardioDial, startCardio, useStore } from '../lib/store'
+import { dayName } from '../arbor-core/horizon.ts'
 import { confirmDialog } from '../lib/confirm'
-import { activityOf, choicesFor, type Activity, type Phase } from '../cardio/activities'
-import { PHASE_FEEL, PHASE_NAME, blockAt, blocksFor, nextStageLine, secondsOf, type CardioSession, type Feel } from '../cardio/coach'
+import { activityOf, choicesFor, type Activity, type Dial, type Phase } from '../cardio/activities'
+import { PHASE_FEEL, PHASE_NAME, SHORT_MIN, blockAt, blocksFor, dialText, enough, nextStageLine, secondsOf, settingsFor, type CardioSession, type Dials, type Feel } from '../cardio/coach'
 import type { ActiveCardio } from '../lib/types'
 import { Scene } from '../cardio/Scene'
 import { Strip } from '../cardio/Strip'
@@ -18,36 +19,44 @@ function signal(phase: Phase | null) {
   chime(phase === 'hard' ? [660, 880, 1175] : phase === null ? [660, 660, 990] : [660, 495])
 }
 
-const Settings = ({ a, phase, n }: { a: Activity; phase: Phase; n: number }) => <dl className="cd-set">{a.settings(phase, n).map((s) => <div key={s.label}><dt>{s.label}</dt><dd>{s.value}</dd></div>)}</dl>
+/** What to set for a stretch. With `onDial`, what has a number can be put right where the machine is really at something else: that is what is remembered. */
+function Settings({ a, phase, n, dials, onDial, seat }: { a: Activity; phase: Phase; n: number; dials?: Dials; onDial?: (id: string, v: number) => void; seat?: boolean }) {
+  const by = new Map((a.dials ?? []).map((d) => [d.label, d])), move = (d: Dial, by: number) => onDial?.(d.id, Math.round(Math.max(d.min, Math.min(d.max, (dials?.[d.id] ?? Math.round((d.min + d.max) / 3)) + by * d.step)) * 100) / 100)
+  const rows = [...settingsFor(a, phase, n, dials).map((s) => ({ ...s, d: by.get(s.label) })), ...(seat ? (a.dials ?? []).filter((d) => d.fixed).map((d) => ({ label: d.label, value: dials?.[d.id] === undefined ? '?' : dialText(d, dials[d.id]), d })) : [])]
+  return <dl className="cd-set">{rows.map((s) => <div key={s.label} className={onDial && s.d ? 'has-dial' : ''}><dt>{s.label}</dt><dd>{onDial && s.d && <button type="button" aria-label={`${s.label} down`} onClick={() => move(s.d!, -1)}>−</button>}<span>{s.value}</span>{onDial && s.d && <button type="button" aria-label={`${s.label} up`} onClick={() => move(s.d!, 1)}>+</button>}</dd></div>)}</dl>
+}
 
 function Ready({ onBack }: { onBack: () => void }) {
-  const s = useStore(), t = cardioToday(s), [pick, setPick] = useState<string | null>(null), [swap, setSwap] = useState(false), [help, setHelp] = useState(false)
-  const a = activityOf(pick ?? t.activity), n = t.notch[t.mode], blocks = blocksFor(t.mode, t.stage, a.id, n), work: Phase = t.mode === 'easy' ? 'steady' : 'hard', hard = blocks.filter((b) => b.phase === 'hard'), rest = blocks.find((b) => b.phase === 'rest')
-  const others = choicesFor(t.mode, t.stage).filter((x) => x.id !== a.id), to = nextStageLine(t)
+  const s = useStore(), t = cardioToday(s), [pick, setPick] = useState<string | null>(null), [swap, setSwap] = useState(false), [help, setHelp] = useState(false), [short, setShort] = useState(false), [set_, setDials] = useState<Record<string, Dials>>({})
+  const a = activityOf(pick ?? t.activity), check = t.check && !short && a.id === t.check.activity ? t.check : null, length = short ? 'short' : check ? 'check' : 'full', mode = short ? 'easy' : t.mode
+  const n = t.notch[mode], blocks = blocksFor(mode, t.stage, a.id, n, length), work: Phase = mode === 'easy' ? 'steady' : 'hard', dials = { ...cardioDials(a.id, { ...t, mode }, s), ...check?.dials, ...set_[a.id] }, hard = blocks.filter((b) => b.phase === 'hard'), rest = blocks.find((b) => b.phase === 'rest')
+  const others = choicesFor(mode, t.stage).filter((x) => x.id !== a.id), to = nextStageLine(t)
   return (
     <div className="screen cd">
-      <header className="pagebar"><button type="button" className="icon-btn" onClick={onBack} aria-label="Back"><ArrowLeft size={20} strokeWidth={2.75} /></button><h1>{t.mode === 'easy' ? 'Easy cardio' : 'Intervals'}</h1><button type="button" className="icon-btn cd-help" onClick={() => setHelp(true)} aria-label="How this is decided"><CircleHelp size={20} strokeWidth={2.5} /></button></header>
+      <header className="pagebar"><button type="button" className="icon-btn" onClick={onBack} aria-label="Back"><ArrowLeft size={20} strokeWidth={2.75} /></button><h1>{check ? 'Monthly check' : short ? 'Short and easy' : mode === 'easy' ? 'Easy cardio' : 'Intervals'}</h1><button type="button" className="icon-btn cd-help" onClick={() => setHelp(true)} aria-label="How this is decided"><CircleHelp size={20} strokeWidth={2.5} /></button></header>
       {t.back > 0 && <p className="hint up">You were away a while, so this starts a little easier.</p>}
       <section className="card cd-hero">
-        <Scene stage={t.stage} storm={t.mode === 'intervals'} />
+        <Scene stage={t.stage} storm={mode === 'intervals'} />
         <h2>{a.name}</h2>
         <p className="cd-min"><b>{Math.round(secondsOf(blocks) / 60)}</b> minutes</p>
         {hard.length > 0 && rest && <p>{hard.length} × {long(hard[0].sec)} hard, {long(rest.sec)} easy between</p>}
         <Strip blocks={blocks} />
         {a.needs && <p className="cd-needs">Needs: {a.needs.toLowerCase()}</p>}
-        {others.length > 0 && <button type="button" className="btn sm" onClick={() => setSwap(true)}><Shuffle size={16} strokeWidth={2.5} aria-hidden="true" /> Not free? Swap</button>}
+        {check && <p>{check.first ? `Set like the first one, on ${dayName(check.first.day)}, so the two compare. ` : 'The first one: later ones are set the same, so they compare. '}Note the distance at the end.</p>}
+        <div className="cd-alts">{others.length > 0 && <button type="button" className="btn sm" onClick={() => setSwap(true)}><Shuffle size={16} strokeWidth={2.5} aria-hidden="true" /> Not free? Swap</button>}<button type="button" className="btn sm" aria-pressed={short} onClick={() => setShort(!short)}>{short ? 'Back to the full one' : `Only ${SHORT_MIN} minutes`}</button></div>
       </section>
       <section className="card">
         <h2>Set it up</h2>
         <ol className="cd-steps">{a.setup.map((x) => <li key={x}>{x}</li>)}</ol>
-        <small className="eyebrow">{t.mode === 'easy' ? 'Once you are warm' : 'For the hard parts'}</small>
-        <Settings a={a} phase={work} n={n} />
+        <small className="eyebrow">{mode === 'easy' ? 'Once you are warm' : 'For the hard parts'}</small>
+        <Settings a={a} phase={work} n={n} dials={dials} seat onDial={(id, v) => { if (!check || a.dials?.find((d) => d.id === id)?.fixed) setDials((x) => ({ ...x, [a.id]: { ...x[a.id], [id]: v } })) }} />
+        {(a.dials?.length ?? 0) > 0 && <p className="muted">{check ? 'Leave these as they are today.' : 'Change them to what suits you. It is remembered for this machine.'}</p>}
         <p>{PHASE_FEEL[work]}</p>
       </section>
       <p className="muted cd-stop">Stop if you get chest pain, feel faint, or cannot catch your breath, and see a doctor.</p>
-      <button type="button" className="btn wide go cd-go" onClick={() => { wake(); startCardio(t, a.id) }}><Play size={18} strokeWidth={2.75} fill="currentColor" aria-hidden="true" /> Start</button>
+      <button type="button" className="btn wide go cd-go" onClick={() => { wake(); startCardio(t, a.id, dials, length) }}><Play size={18} strokeWidth={2.75} fill="currentColor" aria-hidden="true" /> Start</button>
       {swap && <div className="veil" onClick={() => setSwap(false)}><div className="dialog cd-swap" role="dialog" aria-modal="true" aria-label="Swap" onClick={(e) => e.stopPropagation()}><h2>Do this instead</h2>{others.map((x) => <button type="button" key={x.id} className="btn wide" onClick={() => { setPick(x.id); setSwap(false) }}><span>{x.name}{x.needs && <small>{x.needs}</small>}</span></button>)}<button type="button" className="btn ghost wide" onClick={() => setSwap(false)}>Keep {a.name.toLowerCase()}</button></div></div>}
-      {help && <div className="veil" onClick={() => setHelp(false)}><div className="dialog cd-how" role="dialog" aria-modal="true" aria-label="How this is decided" onClick={(e) => e.stopPropagation()}><header className="preview-head"><h2>Stage {t.stage} of 5</h2><button type="button" className="icon-btn" onClick={() => setHelp(false)} aria-label="Close"><X size={18} strokeWidth={2.75} /></button></header>{to && <p><b>{to}.</b></p>}<p>Four sessions a week is plenty. Most are easy: that builds the base. From stage 3, one a week is intervals, never on leg day.</p><p>After each one you say how it felt, and the next of its kind moves a notch. A missed day skips nothing. After more than two weeks off, it steps back a stage.</p><p>The settings are starting guesses. How you can talk is the real gauge.</p></div></div>}
+      {help && <div className="veil" onClick={() => setHelp(false)}><div className="dialog cd-how" role="dialog" aria-modal="true" aria-label="How this is decided" onClick={(e) => e.stopPropagation()}><header className="preview-head"><h2>Stage {t.stage} of 5</h2><button type="button" className="icon-btn" onClick={() => setHelp(false)} aria-label="Close"><X size={18} strokeWidth={2.75} /></button></header>{to && <p><b>{to}.</b></p>}<p>Four sessions a week is plenty. Most are easy: that builds the base. From stage 3, one a week is intervals, never on leg day.</p><p>After each one you say how it felt, and the next of its kind moves a notch. A missed day skips nothing. After more than two weeks off, it steps back a stage. A session cut short counts for the part you did, and the day stays open.</p><p>The settings are starting guesses. How you can talk is the real gauge.</p></div></div>}
     </div>
   )
 }
@@ -76,7 +85,7 @@ function Live({ a, onBack }: { a: ActiveCardio; onBack: () => void }) {
       <section className="card cd-now">
         <h2 aria-live="polite">{PHASE_NAME[now.block.phase]}{now.block.phase === 'hard' ? ` ${nth} of ${hards}` : ''}</h2>
         <p className="cd-clock" role="timer">{clock(now.left)}</p>
-        <Settings a={act} phase={now.block.phase} n={a.notch} />
+        <Settings a={act} phase={now.block.phase} n={a.notch} dials={a.dials} onDial={a.length === 'check' || (now.block.phase !== 'steady' && now.block.phase !== 'hard') ? undefined : setCardioDial} />
         <p className="cd-feel">{PHASE_FEEL[now.block.phase]}</p>
       </section>
       <Strip blocks={blocks} at={sec} />
@@ -91,11 +100,13 @@ function Live({ a, onBack }: { a: ActiveCardio; onBack: () => void }) {
 
 const FEELS: [Feel, string, string][] = [['easy', 'Too easy', 'The next one goes up a notch'], ['right', 'About right', 'The next one stays the same'], ['hard', 'Too hard', 'The next one comes down a notch']]
 function Felt({ a, onLogged }: { a: ActiveCardio; onLogged: (c: CardioSession) => void }) {
+  const [km, setKm] = useState('')
   return (
     <div className="screen cd">
       <header className="pagebar"><h1>How did it feel?</h1></header>
       <p className="muted">{activityOf(a.activity).name}, {Math.round(cardioElapsed(a) / 60)} minutes</p>
-      {FEELS.map(([f, name, line]) => <button type="button" key={f} className={`card cd-felt f-${f}`} onClick={() => { const c = logCardio(f); if (c) onLogged(c) }}><b>{name}</b><small>{line}</small></button>)}
+      {a.length === 'check' && <label className="card cd-km"><span><b>What does the machine say?</b><small>The distance for the whole session</small></span><input inputMode="decimal" placeholder="km" aria-label="Distance in kilometres" value={km} onChange={(e) => setKm(e.target.value.replace(',', '.').replace(/[^\d.]/g, '').slice(0, 5))} /></label>}
+      {FEELS.map(([f, name, line]) => <button type="button" key={f} className={`card cd-felt f-${f}`} onClick={() => { const c = logCardio(f, Number(km) || undefined); if (c) onLogged(c) }}><b>{name}</b>{a.length !== 'check' && <small>{line}</small>}</button>)}
       <button type="button" className="btn ghost" onClick={async () => { if (await confirmDialog('Throw this session away?', 'Throw away', true)) { discardCardio() } }}>Don’t save it</button>
     </div>
   )
@@ -105,8 +116,8 @@ function Logged({ c, onBack }: { c: CardioSession; onBack: () => void }) {
   const s = useStore(), t = cardioToday(s), up = t.stage > c.stage, to = nextStageLine(t)
   return (
     <div className="screen cd">
-      <div className="cd-won"><Scene stage={t.stage} /><span><Check size={34} strokeWidth={3.5} aria-hidden="true" /></span><h2>{up ? `Stage ${t.stage}` : 'Well done'}</h2><p><b>{c.minutes}</b> minutes</p></div>
-      <section className="card"><ul className="cd-out"><li>Ticked in Life OS, if it is on your list there.</li>{c.minutes >= 15 && <li>A second wind for the Pokédex, up to three a week.</li>}{to && <li>{to}.</li>}</ul></section>
+      <div className="cd-won"><Scene stage={t.stage} /><span><Check size={34} strokeWidth={3.5} aria-hidden="true" /></span><h2>{up ? `Stage ${t.stage}` : enough(c) ? 'Well done' : 'Some is something'}</h2><p><b>{c.minutes}</b> minutes</p></div>
+      <section className="card"><ul className="cd-out">{enough(c) || c.minutes >= 15 ? <li>Ticked in Life OS, if it is on your list there.</li> : <li>Kept for what it was. The day is still open if you want the rest later.</li>}{c.km !== undefined && <li>{c.km} km, kept for next month.</li>}{c.minutes >= 15 && <li>A second wind for the Pokédex, up to three a week.</li>}{to && <li>{to}.</li>}</ul></section>
       <button type="button" className="btn wide go" onClick={onBack}>Done</button>
     </div>
   )

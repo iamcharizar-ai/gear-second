@@ -13,7 +13,7 @@ export function ExerciseDetail({ id, onBack, onOpenSession }: { id: string; onBa
   const ex = exerciseById(id, s)
   const sessions = exerciseSessions(id, s)
   const over = sessions.map((x) => ({ at: x.w.finishedAt, sets: x.e.sets })), now = new Date(), story = liftStory(ex.type, over, now), back = comeback(ex.type, over, now, stepFor(id))
-  const stalled = back ? comebackText(back, ex.type) : stallAdvice(ex.type, sessions.map((x) => x.e.sets), stepFor(id))
+  const stalled = back ? comebackText(back, ex.type) : stallAdvice(ex.type, sessions.filter((x) => x.w.effort !== 'light').map((x) => x.e.sets), stepFor(id))
   const best = sessions.flatMap(({ w }) => prsIn(w, s).filter((p) => p.exerciseId === id).map((p) => ({ ...p, w })))
 
   return (

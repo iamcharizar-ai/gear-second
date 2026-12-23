@@ -83,6 +83,8 @@ export interface LiveExercise {
 }
 
 export interface ActiveWorkout {
+  /** a lighter day or a short one (lib/easier.ts); absent is a normal one */
+  effort?: 'light' | 'short'
   id: string
   name: string
   routineId: string | null
@@ -113,6 +115,10 @@ export interface ActiveCardio {
   mode: 'easy' | 'intervals'
   stage: number
   notch: number
+  /** absent is the full session */
+  length?: 'short' | 'check'
+  /** what the machine is set to for the work */
+  dials?: Record<string, number>
   startedAt: string
   /** ms, set while paused */
   pausedAt: number | null
@@ -123,6 +129,7 @@ export interface ActiveCardio {
 }
 
 export interface Workout {
+  effort?: 'light' | 'short'
   practiceDay?: string
   id: string
   name: string

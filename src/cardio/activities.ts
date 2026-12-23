@@ -7,6 +7,8 @@ export type Mode = 'easy' | 'intervals'
 /** What a stretch of a session asks: a gentle start, steady work, a hard effort, the breather after it, or a slow end. */
 export type Phase = 'warm' | 'steady' | 'hard' | 'rest' | 'cool'
 export interface Setting { label: string; value: string }
+/** Something on the machine with a number, remembered from one session to the next. The first is the one that makes it harder or easier. */
+export interface Dial { id: string; label: string; unit: string; min: number; max: number; step: number; /** the starting guess, when there is one */ from?: (mode: Mode, n: number) => number; /** set to you, not to the day */ fixed?: true }
 export interface Activity {
   id: string
   name: string
@@ -23,6 +25,8 @@ export interface Activity {
   setup: string[]
   /** what to set for a stretch */
   settings: (phase: Phase, n: number) => Setting[]
+  /** what is worth remembering about how it was set */
+  dials?: Dial[]
   /** intervals of its own shape, in place of the stage's: how many, how long hard, how long between */
   own?: (n: number) => { reps: number; hard: number; rest: number }
 }
@@ -31,22 +35,26 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 /** A machine with levels: gentle, steady, hard, and easing off. */
 const level = (phase: Phase, n: number, steady: number, hard: number): string =>
   String(phase === 'steady' ? clamp(steady + n, 1, 15) : phase === 'hard' ? clamp(hard + n, 3, 18) : clamp(3 + Math.min(0, n), 1, 3))
+const LEVEL: Dial = { id: 'level', label: 'Level', unit: '', min: 1, max: 25, step: 1, from: (m, n) => (m === 'intervals' ? clamp(8 + n, 3, 18) : clamp(5 + n, 1, 15)) }
 
 export const ACTIVITIES: Activity[] = [
   {
     id: 'cycle', name: 'Cycle', google: 'STATIONARY_BIKE', kind: 'cycle', modes: ['easy', 'intervals'], from: 1,
     setup: ['Stand beside it: the seat goes level with your hip bone.', 'Sit and push one pedal to the bottom. The knee stays slightly bent.', 'Press Start or just pedal, then set the level with + and −.'],
     settings: (p, n) => [{ label: 'Level', value: level(p, n, 5, 8) }, { label: 'Pedal turns / min', value: p === 'hard' ? '80–90' : p === 'steady' ? '70–80' : '60–70' }],
+    dials: [LEVEL, { id: 'seat', label: 'Seat', unit: '', min: 1, max: 30, step: 1, fixed: true }],
   },
   {
     id: 'treadmill', name: 'Treadmill, uphill walk', google: 'INCLINE_WALK', kind: 'run', modes: ['easy'], from: 1,
     setup: ['Stand on the side rails and clip the safety cord to your shirt.', 'Press Start. Step on when the belt is moving slowly.', 'Raise the speed first, then the incline. Do not hold the rails: slow down instead.'],
     settings: (p, n) => [{ label: 'Incline', value: `${p === 'steady' ? clamp(8 + n, 3, 14) : 2}%` }, { label: 'Speed', value: `${p === 'steady' ? (5 + clamp(n, -2, 0) * 0.3).toFixed(1) : '4.0'} km/h` }],
+    dials: [{ id: 'incline', label: 'Incline', unit: '%', min: 0, max: 15, step: 1, from: (_m, n) => clamp(8 + n, 3, 14) }, { id: 'speed', label: 'Speed', unit: ' km/h', min: 2, max: 8, step: 0.1, from: (_m, n) => Math.round((5 + clamp(n, -2, 0) * 0.3) * 10) / 10 }],
   },
   {
     id: 'cross', name: 'Cross trainer', google: 'ELLIPTICAL', kind: 'machine', modes: ['easy', 'intervals'], from: 1,
     setup: ['Hold the still handles and step on, one foot at a time. The pedals move.', 'Start striding forward, then take the moving handles.', 'Whole foot down, back straight. Set the level with + and −.'],
     settings: (p, n) => [{ label: 'Level', value: level(p, n, 5, 8) }, { label: 'Pace', value: p === 'hard' ? 'Quick' : p === 'steady' ? 'Smooth and steady' : 'Slow' }],
+    dials: [LEVEL],
   },
   {
     id: 'stairs', name: 'Stairs', google: 'STAIRCLIMBER', kind: 'machine', modes: ['easy', 'intervals'], from: 2,

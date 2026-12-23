@@ -8,6 +8,8 @@ import './brief.css'
 import { WindMark } from '../cardio/Scene'
 import { stepFor } from '../lib/steps'
 import { stallAdvice } from '../lib/records'
+import { EFFORT, normal, type Effort } from '../lib/easier'
+import { aimOf, dayName } from '../arbor-core/horizon.ts'
 import { comeback, comebackText } from '../lib/trend'
 import { fmtDuration, weekStart, planFor, fmtSetShort } from '../lib/stats'
 import { muscleSetsIn } from '../lib/insights'
@@ -21,11 +23,13 @@ export function Home({
   onOpenCardio,
   onEditRoutine,
   onOpenSession,
+  onOpenTargets,
 }: {
   onOpenWorkout: () => void
   onOpenCardio: () => void
   onEditRoutine: (id: string | null) => void
   onOpenSession: (id: string) => void
+  onOpenTargets: () => void
 }) {
   const s = useStore()
   const week = muscleSetsIn(s, [weekStart().toISOString(), new Date(Date.now() + 60_000).toISOString()])
@@ -42,12 +46,12 @@ export function Home({
   const preview = previewId ? s.routines.find((r) => r.id === previewId) ?? null : null
   const brief = (preview?.items ?? []).map(item => {
     const def = exerciseById(item.exerciseId,s)
-    const history = s.workouts.flatMap(w => w.exercises.filter(e => e.exerciseId === def.id && e.sets.length)).slice(0,3)
+    const history = normal(s.workouts).flatMap(w => w.exercises.filter(e => e.exerciseId === def.id && e.sets.length)).slice(0,3)
     const prev = history[0]?.sets ?? null
     const plan = planFor(def.type,item.sets,item.repMin,item.repMax,prev,stepFor(def.id))
     const same = history.length === 3 && history.every(e => JSON.stringify(e.sets.map(t=>[t.kg,t.reps])) === JSON.stringify(prev?.map(t=>[t.kg,t.reps])))
     const back = comeback(def.type, s.workouts.flatMap(w => w.exercises.filter(e => e.exerciseId === def.id).map(e => ({ at: w.finishedAt, sets: e.sets }))), new Date(), stepFor(def.id))
-    const stalled = back ? comebackText(back, def.type) : plan.up ? null : stallAdvice(def.type, s.workouts.flatMap(w => w.exercises.filter(e => e.exerciseId === def.id).map(e => e.sets)), stepFor(def.id))
+    const stalled = back ? comebackText(back, def.type) : plan.up ? null : stallAdvice(def.type, normal(s.workouts).flatMap(w => w.exercises.filter(e => e.exerciseId === def.id).map(e => e.sets)), stepFor(def.id))
     return { item, def, prev, plan, same, stalled }
   })
   useEffect(() => {
@@ -57,9 +61,9 @@ export function Home({
     return () => document.removeEventListener('keydown', onKey)
   }, [preview])
 
-  const start = async (routineId: string | null) => {
+  const start = async (routineId: string | null, effort?: Effort) => {
     if (s.active && !(await confirmDialog(`"${s.active.name}" is still running. Discard it and start a new one?`, 'Start new', true))) return
-    startWorkout(routineId)
+    startWorkout(routineId, effort)
     onOpenWorkout()
   }
 
@@ -96,8 +100,11 @@ export function Home({
           {doneToday
             ? <span className="today-done"><Check size={18} strokeWidth={3} aria-hidden="true" /> Logged. Gym is ticked in Life OS.</span>
             : <button type="button" className="btn primary wide" onClick={() => start(today.id)}><Play size={18} strokeWidth={2.75} fill="currentColor" aria-hidden="true" /> Start next workout</button>}
+          {!doneToday && <div className="easier-row" role="group" aria-label="An easier version of it">{(['light', 'short'] as const).map((e) => <button key={e} type="button" className="btn sm" title={EFFORT[e].line} onClick={() => void start(today.id, e)}>{e === 'light' ? 'Lighter day' : 'Short, 30 min'}</button>)}</div>}
         </section>
       )}
+
+      <button type="button" className="may-link" onClick={onOpenTargets}><span>By {dayName(aimOf(s.arbor.aims, 'strong').by)}</span><b>Where your lifts are going</b><ChevronRight size={18} aria-hidden="true" /></button>
 
       <button type="button" className="btn wide" onClick={() => start(null)}>
         <Plus size={18} strokeWidth={2.75} aria-hidden="true" /> Start empty workout

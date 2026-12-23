@@ -9,13 +9,17 @@ import { LIBRARY } from '../data/exercises'
 import { RETIRED_SEEDS, SEED_ROUTINES, SEED_VERSION } from '../data/templates'
 import { createLedger, type LedgerStatus } from '../arbor-core/ledger.ts'
 import { practiceDate } from '../arbor-core/day.ts'
-import { asArbor, foldArbor, dayISO, type ArborState, type LedgerEvent } from '../arbor-core/model.ts'
+import { asArbor, dayISO, type LedgerEvent } from '../arbor-core/model.ts'
+import { TRAINING_EVENTS, foldTraining, type Training } from '../arbor-core/flex.ts'
+import { AIM_EVENT, aimRow, type Aim, type AimApp } from '../arbor-core/horizon.ts'
 import { planFor } from '../arbor-core/coach.ts'
 import { cleanName } from '../data/rewards'
 import { GYM_WEEK } from '../arbor-core/schedule.ts'
 import { SKILLS, SKILL_BY_ID } from '../arbor-core/skills.ts'
 import { activityOf } from '../cardio/activities.ts'
-import { blocksFor, decide, secondsOf, type CardioSession, type Feel, type Today } from '../cardio/coach.ts'
+import { blocksFor, decide, dialsFor, enough, secondsOf, type Band, type CardioSession, type Dials, type Feel, type Length, type Today } from '../cardio/coach.ts'
+import { easier, type Effort } from './easier.ts'
+import { TAPE_EVENT, foldTape, type Part, type TapeState } from './targets.ts'
 import type { ActiveCardio, ActiveWorkout, Exercise, LiveExercise, Routine, Workout } from './types'
 
 const K = {
@@ -29,6 +33,8 @@ const K = {
   deleted: 'gear2.deleted.v1',
   cardio: 'gear2.cardio.v1',
   cardioActive: 'gear2.cardioactive.v1',
+  band: 'gear2.band.v1',
+  tape: 'gear2.tape.v1',
 } as const
 
 export interface State {
@@ -39,7 +45,11 @@ export interface State {
   cardio: CardioSession[] // newest first
   cardioActive: ActiveCardio | null
   /** Arbor skill progress + today's plan, folded from the ledger */
-  arbor: ArborState
+  arbor: Training
+  /** a day's cardio as Google Health has it, for the last few weeks: context, never a session of ours */
+  band: Record<string, Band[string] & { at: string }>
+  /** body measurements, if any were wanted */
+  tape: TapeState
 }
 
 function read<T>(key: string, fallback: T): T {
@@ -85,6 +95,8 @@ function load(): State {
     cardio: read<unknown[]>(K.cardio, []).filter(validCardio),
     cardioActive: read<ActiveCardio | null>(K.cardioActive, null),
     arbor: asArbor(read<unknown>(K.arbor, null)),
+    band: read<State['band']>(K.band, {}),
+    tape: read<TapeState>(K.tape, {}),
   }
 }
 
@@ -116,6 +128,8 @@ function set(patch: Partial<State>) {
   if ('cardio' in patch) write(K.cardio, state.cardio)
   if ('cardioActive' in patch) write(K.cardioActive, state.cardioActive)
   if ('arbor' in patch) write(K.arbor, state.arbor)
+  if ('band' in patch) write(K.band, state.band)
+  if ('tape' in patch) write(K.tape, state.tape)
   emit()
 }
 
@@ -199,10 +213,13 @@ function publishWorkout(w: Workout) {
   write(K.published, [...new Set([...read<string[]>(K.published, []), w.id])])
 }
 
+/** Cut shorter than this and short of its plan, a session is kept here and tells nobody else it was done: Life OS and the game take a `cardio` row for the day's cardio. */
+const REAL_MIN = 15
+const CARDIO_PART = 'cardio_part'
 /** `min`, `kind` and `google` are what Life OS and the game read (Pokedex core/cardio.ts, Life OS bridge/cardio.ts); `json` is the session itself, for Strong on another device. */
 function publishCardio(c: CardioSession) {
   const a = activityOf(c.activity)
-  ledger.emit('cardio', { id: c.id, min: c.minutes, kind: a.kind, google: a.google, at: c.finishedAt, json: JSON.stringify(c) }, c.day)
+  ledger.emit(enough(c) || c.minutes >= REAL_MIN ? 'cardio' : CARDIO_PART, { id: c.id, min: c.minutes, kind: a.kind, google: a.google, at: c.finishedAt, json: JSON.stringify(c) }, c.day)
   write(K.published, [...new Set([...read<string[]>(K.published, []), c.id])])
 }
 
@@ -213,6 +230,7 @@ function onLedgerEvents(events: LedgerEvent[], boot: boolean) {
   let workouts = state.workouts
   let routines = state.routines
   let cardio = state.cardio
+  let band = state.band
 
   for (const ev of events) {
     const p = ev.payload ?? {}
@@ -226,7 +244,10 @@ function onLedgerEvents(events: LedgerEvent[], boot: boolean) {
       const id = String(p.id ?? '')
       deleted.add(id)
       workouts = workouts.filter((w) => w.id !== id)
-    } else if (ev.type === 'cardio' && typeof p.json === 'string') {
+    } else if (ev.type === 'vitals') {
+      // a row holds only what changed: one without cardio says nothing about it
+      if (typeof p.cardioMin === 'number' && Number.isFinite(p.cardioMin) && !(band[ev.day] && band[ev.day].at >= ev.at)) band = { ...band, [ev.day]: { min: Math.min(600, Math.max(0, p.cardioMin)), ...(typeof p.cardioKinds === 'string' ? { kinds: p.cardioKinds } : {}), at: ev.at } }
+    } else if ((ev.type === 'cardio' || ev.type === CARDIO_PART) && typeof p.json === 'string') {
       try {
         const c: unknown = JSON.parse(p.json)
         if (!validCardio(c)) continue
@@ -253,7 +274,11 @@ function onLedgerEvents(events: LedgerEvent[], boot: boolean) {
   if (workouts !== state.workouts) patch.workouts = sortNewest(workouts)
   if (cardio !== state.cardio) patch.cardio = newestCardio(cardio)
   if (routines !== state.routines) patch.routines = routines
-  const arbor = foldArbor(state.arbor, events)
+  // only the last weeks decide anything
+  if (band !== state.band) patch.band = Object.fromEntries(Object.entries(band).sort().slice(-60))
+  const tape = foldTape(state.tape, events)
+  if (tape !== state.tape) patch.tape = tape
+  const arbor = foldTraining(state.arbor, events)
   if (arbor !== state.arbor) patch.arbor = arbor
   write(K.deleted, [...deleted])
   write(K.published, [...seen])
@@ -271,7 +296,7 @@ const ledger = createLedger({
   url: LEDGER_OFF ? undefined : (import.meta.env.VITE_SUPABASE_URL as string | undefined),
   key: LEDGER_OFF ? undefined : (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined),
   app: 'strong',
-  types: ['workout', 'workout_delete', 'cardio', 'cardio_delete', 'routine', 'skill', 'plan', 'arbor_goals', 'lesson'],
+  types: [...TRAINING_EVENTS, 'cardio', CARDIO_PART, 'cardio_delete', 'routine', 'vitals', TAPE_EVENT],
   onEvents: onLedgerEvents,
   onStatus: (status, pending) => {
     sync = { status, pending }
@@ -344,15 +369,18 @@ export function blankExercise(exerciseId: string, sets = 3): LiveExercise {
   }
 }
 
-export function startWorkout(routineId: string | null) {
-  const routine = routineId ? state.routines.find((r) => r.id === routineId) : null
+/** The big lifts of a routine: more than one muscle works. */
+export const isBig = (id: string): boolean => exerciseById(id).secondary.length > 0
+export function startWorkout(routineId: string | null, effort?: Effort) {
+  const routine = routineId ? state.routines.find((r) => r.id === routineId) : null, items = routine?.items ?? []
   const active: ActiveWorkout = {
+    ...(routine && effort ? { effort } : {}),
     id: uid(),
     name: routine ? cleanName(routine.name) : 'Workout',
     routineId: routine?.id ?? null,
     startedAt: new Date().toISOString(),
     note: '',
-    exercises: (routine?.items ?? []).map((it) => ({
+    exercises: (effort ? easier(items, effort, isBig) : items).map((it) => ({
       uid: uid(),
       exerciseId: it.exerciseId,
       repMin: it.repMin,
@@ -387,6 +415,7 @@ export function finishWorkout(): Workout | null {
     .filter((e) => e.sets.length > 0)
   if (!exercises.length) return null
   const w: Workout = {
+    ...(a.effort ? { effort: a.effort } : {}),
     id: a.id,
     name: a.name.trim() || 'Workout',
     routineId: a.routineId,
@@ -423,15 +452,17 @@ export function legDay(s: State = state): boolean {
   if (done.length) return done.some((w) => isLegs(w.exercises.map((e) => e.exerciseId), s))
   return isLegs((todaysRoutine(s)?.items ?? []).map((i) => i.exerciseId), s)
 }
-export const cardioToday = (s: State = state): Today => decide(s.cardio, practiceDate(), legDay(s))
-export const cardioBlocks = (a: ActiveCardio) => blocksFor(a.mode, a.stage, a.activity, a.notch)
+export const cardioToday = (s: State = state): Today => decide(s.cardio, practiceDate(), legDay(s), s.band)
+export const cardioBlocks = (a: ActiveCardio) => blocksFor(a.mode, a.stage, a.activity, a.notch, a.length)
+/** What to set a machine to today, as it was left. */
+export const cardioDials = (activity: string, t: Pick<Today, 'mode' | 'notch'>, s: State = state): Dials => dialsFor(s.cardio, activityOf(activity), t.mode, t.notch[t.mode], practiceDate())
 /** Seconds done, the pauses left out, and never more than the plan. */
 export const cardioElapsed = (a: ActiveCardio, now = Date.now()) => a.ended ?? Math.max(0, Math.min(secondsOf(cardioBlocks(a)), ((a.pausedAt ?? now) - Date.parse(a.startedAt) - a.pausedMs) / 1000))
 /** Shorter than this is a false start: nothing is kept. */
 export const CARDIO_MIN_SEC = 300
 
-export function startCardio(t: Pick<Today, 'mode' | 'stage' | 'notch'>, activity: string) {
-  set({ cardioActive: { id: uid(), activity, mode: t.mode, stage: t.stage, notch: t.notch[t.mode], startedAt: new Date().toISOString(), pausedAt: null, pausedMs: 0 } })
+export function startCardio(t: Pick<Today, 'mode' | 'stage' | 'notch'>, activity: string, dials: Dials, length: Length = 'full') {
+  set({ cardioActive: { id: uid(), activity, mode: length === 'full' ? t.mode : 'easy', stage: t.stage, notch: t.notch[length === 'full' ? t.mode : 'easy'], dials, ...(length === 'full' ? {} : { length }), startedAt: new Date().toISOString(), pausedAt: null, pausedMs: 0 } })
 }
 export function pauseCardio(on: boolean) {
   const a = state.cardioActive
@@ -443,8 +474,12 @@ export function endCardio() {
   const a = state.cardioActive
   if (a && a.ended === undefined) set({ cardioActive: { ...a, ended: cardioElapsed(a) } })
 }
+/** The machine was turned up or down on the way: what it is really at is what is remembered. */
+export function setCardioDial(id: string, v: number) {
+  if (state.cardioActive) set({ cardioActive: { ...state.cardioActive, dials: { ...state.cardioActive.dials, [id]: v } } })
+}
 export const discardCardio = () => set({ cardioActive: null })
-export function logCardio(feel: Feel): CardioSession | null {
+export function logCardio(feel: Feel, km?: number): CardioSession | null {
   const a = state.cardioActive
   if (!a) return null
   const sec = cardioElapsed(a), from = new Date(a.startedAt)
@@ -452,6 +487,7 @@ export function logCardio(feel: Feel): CardioSession | null {
     id: a.id, activity: a.activity, mode: a.mode, stage: a.stage, planned: Math.round(secondsOf(cardioBlocks(a)) / 60), minutes: Math.round(sec / 60),
     // when it was really over, also when the phone was only picked up again hours later
     startedAt: a.startedAt, finishedAt: new Date(from.getTime() + a.pausedMs + sec * 1000).toISOString(), day: practiceDate(from), feel,
+    ...(a.dials && Object.keys(a.dials).length ? { dials: a.dials } : {}), ...(a.length === 'short' ? { short: true as const } : {}), ...(a.length === 'check' ? { check: true as const } : {}), ...(km !== undefined && km > 0 && km < 100 ? { km } : {}),
   }
   set({ cardio: newestCardio([c, ...state.cardio]), cardioActive: null })
   publishCardio(c)
@@ -461,6 +497,15 @@ export function deleteCardio(id: string) {
   set({ cardio: state.cardio.filter((c) => c.id !== id) })
   write(K.deleted, [...new Set([...read<string[]>(K.deleted, []), id])])
   ledger.emit('cardio_delete', { id })
+}
+
+// ── the review date ─────────────────────────────────────────────────────────
+export function setAim(app: AimApp, aim: Pick<Aim, 'from' | 'by' | 'pick'>) {
+  set({ arbor: foldTraining(state.arbor, [ledger.emit(AIM_EVENT, aimRow(app, aim), practiceDate())]) })
+}
+/** A body measurement for today, or the day's taken back. */
+export function logTape(part: Part, cm: number | null) {
+  set({ tape: foldTape(state.tape, [ledger.emit(TAPE_EVENT, cm === null ? { part, gone: true } : { part, cm }, practiceDate())]) })
 }
 
 // ── Arbor add-ons ───────────────────────────────────────────────────────────
@@ -476,7 +521,7 @@ export function ensurePlanPublished() {
   const { plan, frozen } = planFor(SKILLS, state.arbor, day, gymDayOf(state))
   if (frozen || sync.status !== 'live') return // wait until we know nobody else already published one
   const ev = ledger.emit('plan', { morning: JSON.stringify(plan.morning), gym: JSON.stringify(plan.gym) }, day)
-  set({ arbor: foldArbor(state.arbor, [ev]) })
+  set({ arbor: foldTraining(state.arbor, [ev]) })
 }
 
 /** Mark a skill practised today (optionally with a new best value), or undo it. */
@@ -489,7 +534,7 @@ export function logSkill(skillId: string, done: boolean, value?: number) {
     payload.kind = skill.unit ? 'cur' : 'lvl'
   }
   const ev = ledger.emit('skill', payload, practiceDate())
-  set({ arbor: foldArbor(state.arbor, [ev]) })
+  set({ arbor: foldTraining(state.arbor, [ev]) })
 }
 
 // ── backup ──────────────────────────────────────────────────────────────────
