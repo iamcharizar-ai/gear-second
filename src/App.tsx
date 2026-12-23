@@ -6,7 +6,9 @@ import { Home } from './screens/Home'
 import { History } from './screens/History'
 import { WorkoutScreen } from './screens/Workout'
 import { Session } from './screens/Session'
-import { Cardio } from './screens/Cardio'
+import { CardioSessionScreen } from './screens/Cardio'
+import { WindHome } from './cardio/WindHome'
+import './cardio/wind.css'
 import { ExerciseDetail } from './screens/ExerciseDetail'
 import { RoutineEditor } from './screens/RoutineEditor'
 
@@ -14,7 +16,9 @@ type View =
   | { name: 'home' }
   | { name: 'history' }
   | { name: 'workout' }
-  | { name: 'cardio' }
+  // the cardio side, Second Wind: its home, and a session
+  | { name: 'cardio'; tab?: 'today' | 'progress' }
+  | { name: 'cardio-session' }
   | { name: 'session'; id: string; celebrate?: boolean }
   | { name: 'exercise'; id: string }
   | { name: 'routine'; id: string | null }
@@ -87,10 +91,18 @@ export default function App() {
   const openSession = (id: string) => go({ name: 'session', id })
   const editRoutine = (id: string | null) => go({ name: 'routine', id })
 
+  // the cardio side has a look of its own, down to the colour of the phone's own bar
+  const wind = shown.name === 'cardio' || shown.name === 'cardio-session'
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('wind-on', wind)
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', wind ? '#d3ecff' : '#f4efe6')
+    document.title = wind ? 'Second Wind' : 'STRONG'
+  }, [wind])
+
   const tabs = shown.name === 'home' || shown.name === 'history'
 
   return (
-    <div className={`app ${tabs ? 'has-tabs' : ''}`}>
+    <div className={`app ${tabs ? 'has-tabs' : ''} ${wind ? 'wind' : ''}`}>
       {shown.name === 'home' && <Home onOpenWorkout={() => go({ name: 'workout' })} onOpenCardio={() => go({ name: 'cardio' })} onEditRoutine={editRoutine} onOpenSession={openSession} />}
       {shown.name === 'history' && <History onOpenSession={openSession} />}
       {shown.name === 'workout' && (
@@ -100,7 +112,8 @@ export default function App() {
           onOpenExercise={openExercise}
         />
       )}
-      {shown.name === 'cardio' && <Cardio onBack={back} />}
+      {shown.name === 'cardio' && <WindHome tab={shown.tab ?? 'today'} onTab={(tab) => go({ name: 'cardio', tab }, true)} onOpen={() => go({ name: 'cardio-session' })} onBack={back} />}
+      {shown.name === 'cardio-session' && <CardioSessionScreen onBack={back} />}
       {shown.name === 'session' && (
         <Session
           key={shown.id}

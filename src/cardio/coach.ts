@@ -123,6 +123,15 @@ export function decide(all: readonly CardioSession[], today: string, legs = fals
   return { ...s, mode, activity, minutes: Math.round(secondsOf(blocksFor(mode, s.stage, activity, s.notch[mode])) / 60), waits: due && legs && !doneToday, doneToday, week, rest: Boolean(doneToday) || week >= WEEK }
 }
 
+/** Minutes in each of the last `n` calendar weeks (Monday first), oldest first, easy and interval days apart. */
+export function weekMinutes(all: readonly CardioSession[], today: string, n = 8): { from: string; easy: number; hard: number }[] {
+  const plus = (day: string, d: number) => new Date(Date.parse(day + 'T12:00:00Z') + d * 86_400_000).toISOString().slice(0, 10), monday = plus(today, -((new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7))
+  return Array.from({ length: n }, (_, i) => {
+    const from = plus(monday, (i - n + 1) * 7), to = plus(from, 7), own = inOrder(all).filter((s) => s.day >= from && s.day < to), sum = (m: Mode) => own.filter((s) => s.mode === m).reduce((k, s) => k + s.minutes, 0)
+    return { from, easy: sum('easy'), hard: sum('intervals') }
+  })
+}
+
 // ── in words ──
 export const MODE_NAME: Record<Mode, string> = { easy: 'Easy', intervals: 'Intervals' }
 export const PHASE_NAME: Record<Phase, string> = { warm: 'Warm up', steady: 'Steady', hard: 'Hard', rest: 'Easy off', cool: 'Cool down' }

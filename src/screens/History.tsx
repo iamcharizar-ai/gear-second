@@ -1,12 +1,9 @@
 import { useMemo, useRef, useState } from 'react'
 import { cleanName } from '../data/rewards'
-import { deleteCardio, exerciseById, exportData, importData, useStore } from '../lib/store'
-import { confirmDialog } from '../lib/confirm'
-import { activityOf } from '../cardio/activities'
-import { MODE_NAME, type CardioSession } from '../cardio/coach'
+import { exerciseById, exportData, importData, useStore } from '../lib/store'
 import { dateLabel, fmtDuration, prsIn, setCount, workoutVolume } from '../lib/stats'
 import { monthName, trainingStory, type Lift } from '../lib/trend'
-import { Dumbbell, HeartPulse, History as HistoryIcon, Trash2, Trophy } from 'lucide-react'
+import { Dumbbell, History as HistoryIcon, Trophy } from 'lucide-react'
 
 /** The months behind the list: how steady it has been, what has grown, and what has been left. */
 function OverTime() {
@@ -31,20 +28,6 @@ function OverTime() {
   )
 }
 
-function CardioRow({ c }: { c: CardioSession }) {
-  const name = activityOf(c.activity).name
-  return (
-    <div className="card session cardio-row">
-      <div className="session-top">
-        <b>{name}</b>
-        <button type="button" className="icon-btn" aria-label={`Delete ${name}, ${dateLabel(c.finishedAt)}`} onClick={async () => { if (await confirmDialog('Delete this cardio session? Life OS and the Pokédex forget it too.', 'Delete', true)) deleteCardio(c.id) }}><Trash2 size={17} strokeWidth={2.5} /></button>
-      </div>
-      <small>{dateLabel(c.finishedAt)}</small>
-      <div className="stats-row"><span><HeartPulse size={18} strokeWidth={2.5} aria-hidden="true" /> {MODE_NAME[c.mode]}</span><span>{c.minutes} min</span><span>{c.feel === 'easy' ? 'Too easy' : c.feel === 'hard' ? 'Too hard' : 'About right'}</span></div>
-    </div>
-  )
-}
-
 export function History({ onOpenSession }: { onOpenSession: (id: string) => void }) {
   const s = useStore()
   const file = useRef<HTMLInputElement>(null)
@@ -63,10 +46,9 @@ export function History({ onOpenSession }: { onOpenSession: (id: string) => void
   return (
     <div className="screen">
       <header className="pagebar"><h1>History</h1></header>
-      {s.workouts.length + s.cardio.length === 0 && <p className="empty">Finished workouts show up here.</p>}
+      {s.workouts.length === 0 && <p className="empty">Finished workouts show up here.</p>}
       <OverTime />
-      {[...s.workouts, ...s.cardio].sort((a, b) => (a.finishedAt < b.finishedAt ? 1 : -1)).map((w) => {
-        if ('activity' in w) return <CardioRow key={w.id} c={w} />
+      {s.workouts.map((w) => {
         const prs = prsIn(w, s).length
         return (
           <button key={w.id} type="button" className="card session" onClick={() => onOpenSession(w.id)}>

@@ -3,9 +3,10 @@ import { ArrowLeft, Check, CircleHelp, Pause, Play, Shuffle, Square, X } from 'l
 import { CARDIO_MIN_SEC, cardioBlocks, cardioElapsed, cardioToday, discardCardio, endCardio, logCardio, pauseCardio, startCardio, useStore } from '../lib/store'
 import { confirmDialog } from '../lib/confirm'
 import { activityOf, choicesFor, type Activity, type Phase } from '../cardio/activities'
-import { PHASE_FEEL, PHASE_NAME, blockAt, blocksFor, nextStageLine, secondsOf, type Block, type CardioSession, type Feel } from '../cardio/coach'
+import { PHASE_FEEL, PHASE_NAME, blockAt, blocksFor, nextStageLine, secondsOf, type CardioSession, type Feel } from '../cardio/coach'
 import type { ActiveCardio } from '../lib/types'
-import '../cardio/cardio.css'
+import { Scene } from '../cardio/Scene'
+import { Strip } from '../cardio/Strip'
 
 const clock = (sec: number) => { const s = Math.max(0, Math.ceil(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 const long = (sec: number) => (sec % 60 ? `${sec} s` : `${sec / 60} min`)
@@ -23,11 +24,6 @@ function signal(phase: Phase | null) {
   }
 }
 
-/** The whole session as one strip, each stretch as wide as it is long. */
-function Strip({ blocks, at }: { blocks: Block[]; at?: number }) {
-  let from = 0
-  return <div className="cd-strip" aria-hidden="true">{blocks.map((b, i) => { const start = from; from += b.sec; const done = at === undefined ? 0 : Math.max(0, Math.min(1, (at - start) / b.sec)); return <i key={i} className={`p-${b.phase}`} style={{ flexGrow: b.sec }}><u style={{ width: `${done * 100}%` }} /></i> })}</div>
-}
 const Settings = ({ a, phase, n }: { a: Activity; phase: Phase; n: number }) => <dl className="cd-set">{a.settings(phase, n).map((s) => <div key={s.label}><dt>{s.label}</dt><dd>{s.value}</dd></div>)}</dl>
 
 function Ready({ onBack }: { onBack: () => void }) {
@@ -39,6 +35,7 @@ function Ready({ onBack }: { onBack: () => void }) {
       <header className="pagebar"><button type="button" className="icon-btn" onClick={onBack} aria-label="Back"><ArrowLeft size={20} strokeWidth={2.75} /></button><h1>{t.mode === 'easy' ? 'Easy cardio' : 'Intervals'}</h1><button type="button" className="icon-btn cd-help" onClick={() => setHelp(true)} aria-label="How this is decided"><CircleHelp size={20} strokeWidth={2.5} /></button></header>
       {t.back > 0 && <p className="hint up">You were away a while, so this starts a little easier.</p>}
       <section className="card cd-hero">
+        <Scene stage={t.stage} storm={t.mode === 'intervals'} />
         <h2>{a.name}</h2>
         <p className="cd-min"><b>{Math.round(secondsOf(blocks) / 60)}</b> minutes</p>
         {hard.length > 0 && rest && <p>{hard.length} × {long(hard[0].sec)} hard, {long(rest.sec)} easy between</p>}
@@ -114,14 +111,14 @@ function Logged({ c, onBack }: { c: CardioSession; onBack: () => void }) {
   const s = useStore(), t = cardioToday(s), up = t.stage > c.stage, to = nextStageLine(t)
   return (
     <div className="screen cd">
-      <div className="celebrate"><span className="celebrate-badge"><Check size={38} strokeWidth={3.5} aria-hidden="true" /></span><h2>{up ? `Stage ${t.stage}` : 'Cardio done'}</h2><p>{c.minutes} min</p></div>
-      <section className="card"><ul className="cd-out"><li>Ticked in Life OS, if it is on your list there.</li>{c.minutes >= 15 && <li>Counts as your Pokédex cardio today.</li>}{to && <li>{to}.</li>}</ul></section>
+      <div className="cd-won"><Scene stage={t.stage} /><span><Check size={34} strokeWidth={3.5} aria-hidden="true" /></span><h2>{up ? `Stage ${t.stage}` : 'Well done'}</h2><p><b>{c.minutes}</b> minutes</p></div>
+      <section className="card"><ul className="cd-out"><li>Ticked in Life OS, if it is on your list there.</li>{c.minutes >= 15 && <li>A second wind for the Pokédex, up to three a week.</li>}{to && <li>{to}.</li>}</ul></section>
       <button type="button" className="btn wide go" onClick={onBack}>Done</button>
     </div>
   )
 }
 
-export function Cardio({ onBack }: { onBack: () => void }) {
+export function CardioSessionScreen({ onBack }: { onBack: () => void }) {
   const a = useStore().cardioActive, [logged, setLogged] = useState<CardioSession | null>(null)
   if (logged) return <Logged c={logged} onBack={onBack} />
   return !a ? <Ready onBack={onBack} /> : a.ended !== undefined ? <Felt a={a} onLogged={setLogged} /> : <Live key={a.id} a={a} onBack={onBack} />

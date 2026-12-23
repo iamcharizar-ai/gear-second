@@ -1,0 +1,61 @@
+/* Second Wind, the cardio side: open sky where Strong is ink and paper. Soft cards, no outlines, tall leaning letters. Each kind of stretch has
+   one colour everywhere: on the strip, behind the clock, on the bars. */
+:root { --sky: #d3ecff; --deep: #0b2f5c; --blue-w: #1463d8; --coral: #ff6f52; --lean: 'Barlow Condensed', 'Space Grotesk', system-ui, sans-serif; }
+html.wind-on, html.wind-on body { background: var(--sky); }
+.wind, .sw-door { --ink: var(--deep); --ink-2: #3f5f86; --grid: #d6e6f5; --card: #fff; --warm: #ffd78a; --steady: #8cc8ff; --hard: var(--coral); --rest: #a9ecd6; --cool: #cfd3ff; color: var(--deep); }
+.wind { background: linear-gradient(#d3ecff, #f3faff 460px); }
+.wind .p-warm, .wind.p-warm { --p: var(--warm); } .wind .p-steady { --p: var(--steady); } .wind .p-hard { --p: var(--hard); } .wind .p-rest { --p: var(--rest); } .wind .p-cool { --p: var(--cool); } .wind .p-warm { --p: var(--warm); }
+.wind h1, .wind h2, .wind .pagebar h1 { font-family: var(--lean); font-weight: 700; font-style: italic; text-transform: none; letter-spacing: 0; line-height: 1.05; }
+.wind h2 { font-size: 26px; }
+.wind .card, .wind .dialog, .sw-panel { background: #fff; border: 0; border-radius: 24px; box-shadow: 0 10px 30px rgba(11, 47, 92, 0.12); padding: 20px; }
+.wind .btn { min-height: 54px; border: 0; border-radius: 999px; background: #e3f1ff; color: var(--deep); box-shadow: none; font-size: 17px; }
+.wind .btn:hover:not(:disabled) { background: #d2e8ff; } .wind .btn:active:not(:disabled) { transform: scale(0.98); box-shadow: none; }
+.wind .btn.sm { min-height: 44px; font-size: 15px; } .wind .btn.ghost { background: transparent; }
+.wind .btn.go { background: var(--blue-w); color: #fff; } .wind .btn.go:hover:not(:disabled) { background: #0f54bb; } .wind .btn.danger, .wind .btn.danger:hover { background: #c93a1f; color: #fff; }
+.wind .icon-btn { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 3px 10px rgba(11, 47, 92, 0.12); } .wind .icon-btn:active { transform: scale(0.95); }
+.wind .hint.up { background: #fff; border: 0; border-radius: 16px; padding: 12px 16px; }
+.wind .veil { background: rgba(11, 47, 92, 0.5); } .wind .eyebrow { text-transform: none; letter-spacing: 0; font-size: 15px; }
+.wind .pagebar h1 { flex: 1; min-width: 0; font-size: 30px; }
+
+.sw-brand { display: flex; align-items: center; gap: 10px; min-height: 48px; } .sw-brand > span { color: var(--blue-w); display: grid; } .sw-brand h1 { flex: 1; font-size: 34px; } .sw-brand .icon-btn { order: -1; }
+.sw-scene { display: block; width: 100%; }
+.s-sun { fill: #ffd15c; } .s-far { fill: #a9d3f5; } .s-mid { fill: #7cc5b4; } .s-near { fill: #3f9e88; } .s-road { fill: #fff3d6; }
+.s-wind path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; animation: gust 7s ease-in-out infinite; } .s-wind path:nth-child(2) { animation-delay: -2.4s; } .s-wind path:nth-child(3) { animation-delay: -4.6s; }
+.is-storm .s-sun { fill: #ff8f6b; } .is-storm .s-far { fill: #8fa9e6; } .is-storm .s-mid { fill: #4f7fc4; } .is-storm .s-near { fill: #2a549c; }
+@keyframes gust { 0%, 100% { transform: translateX(-8px); } 50% { transform: translateX(16px); } }
+.sw-hero { position: relative; gap: 0; border-radius: 28px; overflow: hidden; background: linear-gradient(#8fcbff, #cfeaff 170px, #fff 171px); box-shadow: 0 14px 36px rgba(11, 47, 92, 0.18); }
+.sw-hero .sw-scene { height: 170px; }
+.sw-hero-in { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 20px; background: #fff; } .sw-hero-in small { font-weight: 700; font-size: 15px; color: var(--blue-w); } .sw-hero-in h2 { font-size: 36px; margin-top: -6px; }
+.sw-hero-in p { font-size: 16px; } .sw-hero-in p b, .cd-min b, .cd-won p b { font-family: var(--lean); font-style: italic; font-size: 46px; line-height: 0.9; margin-right: 4px; }
+.sw-hero-in .btn { margin-top: 6px; } .sw-done { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: #0a6e58; }
+.sw-week { flex-direction: row; align-items: center; gap: 12px; padding: 0 6px; font-weight: 600; } .sw-week i { display: flex; flex: 1; gap: 6px; } .sw-week u { flex: 1; height: 10px; border-radius: 9px; background: #b3d5f2; } .sw-week u.on { background: var(--blue-w); }
+.sw-tabs { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; display: flex; gap: 4px; padding: 6px; border-radius: 999px; background: var(--deep); box-shadow: 0 10px 28px rgba(11, 47, 92, 0.35); }
+.sw-tabs button { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 999px; color: #cfe4ff; font-weight: 700; } .sw-tabs [aria-current] { background: #fff; color: var(--deep); }
+.wind .screen:has(.sw-tabs) { padding-bottom: 104px; }
+
+.sw-none { align-items: center; text-align: center; color: var(--blue-w); padding: 40px 20px; } .sw-none p { color: var(--deep); font-weight: 600; }
+.sw-climb { width: 100%; } .sw-climb path { fill: none; stroke-width: 8; stroke-linecap: round; } .c-road { stroke: #dcebfa; } .c-done { stroke: var(--blue-w); }
+.sw-climb circle { fill: #dcebfa; stroke: #fff; stroke-width: 4; } .sw-climb text { text-anchor: middle; font: 700 15px var(--font); fill: #3f5f86; } .sw-climb .past circle { fill: var(--blue-w); } .sw-climb .past text, .sw-climb .now text { fill: #fff; } .sw-climb .now circle { fill: #c93a1f; }
+.sw-bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; height: 170px; } .sw-bars div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-width: 0; min-height: 0; } .sw-bars b { font-size: 14px; } .sw-bars small { font-size: 12px; text-align: center; line-height: 1.15; min-height: 2.3em; color: var(--ink-2); }
+.sw-bars i { display: flex; flex-direction: column; width: 100%; max-width: 30px; max-height: calc(100% - 52px); min-height: 4px; border-radius: 8px; overflow: hidden; background: #dcebfa; } .sw-bars u { background: var(--coral); } .sw-bars s { background: var(--blue-w); }
+.sw-key { display: flex; gap: 18px; font-weight: 600; font-size: 14px; } .sw-key span::before { content: ''; display: inline-block; width: 11px; height: 11px; border-radius: 4px; margin-right: 7px; background: var(--blue-w); } .sw-key .k-hard::before { background: var(--coral); }
+.sw-facts { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; } .sw-facts b { display: block; font: italic 700 38px/1 var(--lean); } .sw-facts small { font-weight: 600; color: var(--ink-2); }
+.sw-list { list-style: none; } .sw-list li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--grid); } .sw-list li:first-child { border-top: 0; } .sw-list li > span { flex: 1; min-width: 0; display: flex; flex-direction: column; } .sw-list small { color: var(--ink-2); font-size: 14px; } .sw-list em { font: italic 700 22px var(--lean); white-space: nowrap; } .sw-list .icon-btn { box-shadow: none; color: var(--ink-2); }
+.sw-list .m-intervals em { color: #b8341b; }
+
+.cd-hero { gap: 8px; align-items: flex-start; overflow: hidden; } .cd-hero .sw-scene { width: calc(100% + 40px); height: 120px; margin: -20px -20px 6px; background: linear-gradient(#8fcbff, #cfeaff); } .wind .cd-hero h2 { font-size: 34px; }
+.cd-min { font-weight: 600; } .cd-needs { font-weight: 700; }
+.cd-strip { display: flex; width: 100%; height: 16px; border-radius: 9px; overflow: hidden; gap: 2px; margin: 4px 0; } .cd-strip i { position: relative; flex-basis: 0; min-width: 3px; background: var(--p); } .cd-strip u { position: absolute; inset: 0 auto 0 0; background: rgba(11, 47, 92, 0.6); }
+.cd-steps { padding-left: 22px; display: flex; flex-direction: column; gap: 8px; } .cd-steps li::marker { font-weight: 700; color: var(--blue-w); }
+.cd-set { display: flex; flex-wrap: wrap; gap: 10px; } .cd-set div { flex: 1 1 110px; padding: 10px 14px; background: #eaf5ff; border-radius: 16px; } .cd-set dt { font-size: 14px; font-weight: 600; color: var(--ink-2); } .cd-set dd { font: italic 700 27px/1.1 var(--lean); }
+.wind .cd-stop { text-align: center; color: var(--ink-2); }
+.wind .cd-now { background: var(--p); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; transition: background 400ms; } .wind .cd-now h2 { font-size: 34px; } .cd-now .cd-set { width: 100%; } .cd-now .cd-set div { background: rgba(255, 255, 255, 0.82); }
+.cd-clock { font: italic 700 clamp(104px, 38vw, 168px)/0.9 var(--lean); } .cd-feel { font-weight: 600; min-height: 2.8em; }
+.cd-next { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; } .cd-buttons { display: flex; flex-direction: column; gap: 12px; }
+.wind button.card.cd-felt { gap: 2px; min-height: 92px; justify-content: center; } .cd-felt b { font: italic 700 27px/1.1 var(--lean); } .cd-felt small { font-size: 15px; } .wind .cd-felt.f-easy { background: var(--rest); } .wind .cd-felt.f-right { background: var(--steady); } .wind .cd-felt.f-hard { background: #ffb7a6; }
+.cd-swap, .cd-how { display: flex; flex-direction: column; gap: 12px; } .cd-swap .btn span { display: flex; flex-direction: column; } .cd-swap small { font-weight: 500; } .cd-how h2 { flex: 1; } .cd-out { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.cd-won { display: flex; flex-direction: column; align-items: center; gap: 6px; } .cd-won .sw-scene { height: 200px; border-radius: 28px; background: linear-gradient(#8fcbff, #cfeaff); } .cd-won > span { display: grid; place-items: center; width: 76px; height: 76px; margin-top: -44px; border-radius: 50%; border: 6px solid #fff; background: #0a7a61; color: #fff; z-index: 1; } .wind .cd-won h2 { font-size: 40px; } .cd-won p { font-weight: 600; }
+
+/* the door on Strong's home */
+.sw-door { display: flex; align-items: center; gap: 14px; width: 100%; padding: 18px; text-align: left; border-radius: 24px; background: linear-gradient(100deg, #8fcbff, #d9f0ff); box-shadow: 0 8px 24px rgba(11, 47, 92, 0.2); } .sw-door:active { transform: scale(0.985); }
+.sw-door > span { flex: 1; min-width: 0; } .sw-door b { display: block; font: italic 700 28px/1 var(--lean); } .sw-door small { font-size: 15px; font-weight: 600; } .sw-door em { font-style: normal; font-weight: 700; color: #fff; background: var(--blue-w); padding: 10px 16px; border-radius: 999px; }

@@ -41,10 +41,11 @@ Built as a lean, one-person replacement for the core loop of big workout apps: *
 
 ## Cardio
 
-The blue card on Home. It needs no gym session, and it decides everything: what to do, for how long, and what to set the machine to.
+**Second Wind**, the cardio side: a whole look, home, progress and history of its own inside this app (`?open=cardio` opens it, which is where Life OS's cardio row leads). Nothing about muscles shows in it, and its sessions are not in the workout history. It needs no gym session, and it decides everything: what to do, for how long, and what to set the machine to.
 
 - `src/cardio/activities.ts`: the ways to do it (cycle, treadmill, cross trainer, stairs, ground sprints, boxing bag), each with how to set it up and what to set. **To add one, add an entry here**, and its id to a rotation in `coach.ts` if the coach may pick it by itself.
 - `src/cardio/coach.ts`: the plan. Pure, and nothing about it is stored: the sessions done so far decide the next one. Mostly easy, one interval day a week from stage 3 (six days apart, never on leg day), five stages, a notch up or down from how each one felt, a stage back after two weeks away. `tools/cardio.test.mjs`.
+- `src/cardio/WindHome.tsx`, `Scene.tsx`, `wind.css`: its home, progress and look. `src/components/CardioCard.tsx` is the door to it on Strong's home.
 - `src/screens/Cardio.tsx`: set-up, the timer (it survives a closed tab), how it felt.
 
 The numbers are starting guesses for a beginner, not measurements: the talk test on the screen is the gauge.

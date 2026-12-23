@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ACTIVITIES, activityOf, choicesFor } from '../src/cardio/activities.ts'
-import { blockAt, blocksFor, daysApart, decide, nextStageLine, secondsOf, standing } from '../src/cardio/coach.ts'
+import { blockAt, blocksFor, daysApart, decide, nextStageLine, secondsOf, standing, weekMinutes } from '../src/cardio/coach.ts'
 const D0 = Date.parse('2027-01-04T12:00:00Z'), day = (n) => new Date(D0 + n * 86400000).toISOString().slice(0, 10)
 let id = 0
 const done = (n, o = {}) => ({ id: `s${id++}`, activity: 'cycle', mode: 'easy', stage: 1, planned: 20, minutes: 20, startedAt: `${day(n)}T10:00:00Z`, finishedAt: `${day(n)}T10:20:00Z`, day: day(n), feel: 'right', ...o })
@@ -52,4 +52,7 @@ test('the list: every activity can be set up in every stretch it has; the unknow
   assert.equal(new Set(ACTIVITIES.map((a) => a.id)).size, ACTIVITIES.length)
   for (const a of ACTIVITIES) for (const m of a.modes) for (const n of [-3, 0, 6]) for (const b of blocksFor(m, 5, a.id, n)) for (const s of a.settings(b.phase, n)) assert.ok(s.label && s.value && !/NaN|undefined/.test(s.value))
   assert.deepEqual(choicesFor('easy', 1).map((a) => a.id), ['cycle', 'treadmill', 'cross']); assert.equal(choicesFor('intervals', 3).some((a) => a.id === 'sprint'), false); assert.equal(activityOf('rowing').name, 'rowing')
+})
+test('minutes by calendar week, Monday first, the two kinds apart, over a new year', () => {
+  const w = weekMinutes([done(0), done(6, { minutes: 30 }), done(7, { mode: 'intervals', minutes: 31 }), done(-1, { minutes: 9 })], day(8), 3); assert.deepEqual(w, [{ from: '2026-12-28', easy: 9, hard: 0 }, { from: '2027-01-04', easy: 50, hard: 0 }, { from: '2027-01-11', easy: 0, hard: 31 }])
 })
