@@ -19,6 +19,8 @@ export interface Activity {
   modes: Mode[]
   /** the first stage it is offered at */
   from: number
+  /** it can be done in a hostel room or its building, with no gym */
+  home?: true
   /** what it needs, when that is more than turning up */
   needs?: string
   /** getting set up, in order */
@@ -57,7 +59,7 @@ export const ACTIVITIES: Activity[] = [
     dials: [LEVEL],
   },
   {
-    id: 'stairs', name: 'Stairs', google: 'STAIRCLIMBER', kind: 'machine', modes: ['easy', 'intervals'], from: 2,
+    id: 'stairs', name: 'Stairs', google: 'STAIRCLIMBER', kind: 'machine', modes: ['easy', 'intervals'], from: 1, home: true,
     setup: ['Pick a dry, lit staircase with a rail.', 'Whole foot on each step. Up is the work, down is the breather.', 'Walk down slowly, a hand near the rail.'],
     settings: (p, n) => [{ label: 'Climb', value: p === 'hard' ? (n > 1 ? 'Fast, every step' : 'Brisk, every step') : p === 'steady' ? (n < 0 ? 'Slow and even' : 'Steady and even') : p === 'rest' ? 'Walk down' : 'Slow' }],
   },
@@ -73,9 +75,21 @@ export const ACTIVITIES: Activity[] = [
     settings: (p) => [{ label: 'Hands', value: p === 'hard' ? 'Keep punching, stay light' : p === 'rest' ? 'Down, walk around it' : p === 'warm' ? 'Shadow box, no bag' : 'Walk and shake out' }],
     own: (n) => ({ reps: clamp(4 + n, 3, 8), hard: 180, rest: 60 }),
   },
+  {
+    id: 'rope', name: 'Skipping rope', google: 'JUMPING_ROPE', kind: 'skip', modes: ['easy', 'intervals'], from: 1, home: true, needs: 'Your rope, shoes on and some headroom',
+    setup: ['Stand on the middle of the rope: the handles reach your armpits.', 'Shoes on, on a floor with some give. Not on bare concrete.', 'Small hops on the front of the feet, wrists turning the rope. Stop for shin or calf pain.'],
+    settings: (p, n) => [{ label: 'Rope', value: p === 'steady' ? `Skip ${n < 0 ? '20 s, march 40 s' : n === 0 ? '30 s, march 30 s' : n === 1 ? '45 s, march 30 s' : n === 2 ? '60 s, march 30 s' : '90 s, march 30 s'}, again and again` : p === 'hard' ? 'Skip quickly' : p === 'rest' ? 'March on the spot' : p === 'warm' ? 'March, then a few easy hops' : 'March slowly' }],
+    own: (n) => ({ reps: clamp(8 + n, 6, 12), hard: 30, rest: 45 }),
+  },
+  {
+    id: 'room', name: 'In your room, no kit', google: 'CARDIO_WORKOUT', kind: 'aerobic', modes: ['easy', 'intervals'], from: 1, home: true,
+    setup: ['Clear about two steps of floor.', 'A low step or the bottom stair for step-ups.', 'No jumping needed, so it stays quiet.'],
+    settings: (p) => [{ label: 'Moves', value: p === 'steady' ? 'A minute each, round and round: march high, step-ups, punch the air, step jacks' : p === 'hard' ? 'Fast step-ups or fast punches' : p === 'rest' ? 'March slowly' : p === 'warm' ? 'March, arm circles' : 'Walk and breathe out' }],
+    own: (n) => ({ reps: clamp(6 + n, 5, 10), hard: 40, rest: 40 }),
+  },
 ]
 const BY_ID = new Map(ACTIVITIES.map((a) => [a.id, a]))
 /** The activity of a session, also one logged by a newer version of this app that knows more of them. */
 export const activityOf = (id: string): Activity => BY_ID.get(id) ?? { id, name: id, google: 'CARDIO_WORKOUT', kind: 'aerobic', modes: [], from: 99, setup: [], settings: () => [] }
 /** What it can be swapped for today. */
-export const choicesFor = (mode: Mode, stage: number): Activity[] => ACTIVITIES.filter((a) => a.modes.includes(mode) && a.from <= stage)
+export const choicesFor = (mode: Mode, stage: number, home = false): Activity[] => ACTIVITIES.filter((a) => a.modes.includes(mode) && a.from <= stage && (!home || a.home))

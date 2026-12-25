@@ -63,6 +63,8 @@ const CHECK_AFTER = 3, CHECK_GAP = 24
 /** the machines take turns, and the first sessions stay on one so it can be learnt */
 const EASY_TURN = ['cycle', 'cycle', 'treadmill', 'cycle', 'treadmill', 'cross']
 const HARD_TURN: Record<number, string[]> = { 3: ['cycle'], 4: ['cycle', 'cross'], 5: ['cycle', 'cross', 'cycle', 'sprint'] }
+/** with no gym: the rope does most of the work for the minutes, the room and the stairs give the calves a day off */
+const HOME_EASY = ['rope', 'room', 'rope', 'stairs'], HOME_HARD = ['rope', 'stairs']
 
 export const daysApart = (a: string, b: string): number => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 86_400_000)
 const inOrder = (all: readonly CardioSession[]) => [...new Map(all.map((s) => [s.id, s])).values()].sort((a, b) => (a.startedAt < b.startedAt ? -1 : a.startedAt > b.startedAt ? 1 : a.id < b.id ? -1 : 1))
@@ -200,14 +202,16 @@ export interface Today extends Standing {
   check: Check | null
 }
 /** The decision for `today`. `legs`: the gym session of the day trains legs. `band`: the cardio Google Health has for each day. */
-export function decide(all: readonly CardioSession[], today: string, legs = false, band: Band = {}): Today {
+export function decide(all: readonly CardioSession[], today: string, legs = false, band: Band = {}, home = false): Today {
   const s = standing(all, today), recent = (day: string) => { const d = daysApart(day, today); return d >= 0 && d < 7 }, usual = EASY_MIN[s.stage - 1]
   const more = Object.entries(elsewhere(all, band)).filter(([d]) => recent(d)), other = { today: more.find(([d]) => d === today)?.[1] ?? 0, week: more.reduce((n, [, m]) => n + m, 0) }
   const week = Math.round((inOrder(all).filter((x) => recent(x.day)).reduce((n, x) => n + credit(x), 0) + more.reduce((n, [, m]) => n + Math.min(1, m / usual), 0)) * 10) / 10
   const now = inOrder(all).filter((x) => x.day === today), done = now.filter(enough).at(-1) ?? (now.reduce((n, x) => n + credit(x), 0) >= ENOUGH ? now.at(-1)! : null)
   const due = s.stage >= 3 && s.easySince >= EASY_BETWEEN && (s.lastHard === null || daysApart(s.lastHard, today) >= HARD_GAP)
-  const mode: Mode = due && !legs && !done ? 'intervals' : 'easy', check = mode === 'easy' && !done ? checkDue(all, today, s.notch.easy) : null
-  const turn = mode === 'easy' ? EASY_TURN : HARD_TURN[s.stage], activity = check?.activity ?? turn[s.counts[mode] % turn.length]
+  const mode: Mode = due && !legs && !done ? 'intervals' : 'easy', check = mode === 'easy' && !done && !home ? checkDue(all, today, s.notch.easy) : null
+  const turn = home ? (mode === 'easy' ? HOME_EASY : HOME_HARD) : mode === 'easy' ? EASY_TURN : HARD_TURN[s.stage], next = check?.activity ?? turn[s.counts[mode] % turn.length]
+  // the rope and the stairs are legs' work too
+  const activity = home && legs ? 'room' : next
   return {
     ...s, mode, activity, minutes: Math.round(secondsOf(blocksFor(mode, s.stage, activity, s.notch[mode], check ? 'check' : 'full')) / 60), waits: due && legs && !done, doneToday: done,
     cut: done ? 0 : now.reduce((n, x) => n + x.minutes, 0), week, rest: Boolean(done) || week >= WEEK || other.today >= usual * ENOUGH, other, check,

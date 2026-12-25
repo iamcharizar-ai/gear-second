@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, CircleHelp, Pause, Play, Shuffle, Square, X } from 'lucide-react'
-import { CARDIO_MIN_SEC, cardioBlocks, cardioDials, cardioElapsed, cardioToday, discardCardio, endCardio, logCardio, pauseCardio, setCardioDial, startCardio, useStore } from '../lib/store'
+import { CARDIO_MIN_SEC, cardioBlocks, cardioDials, cardioElapsed, cardioToday, discardCardio, endCardio, logCardio, pauseCardio, setCardioDial, setCardioHome, startCardio, useStore } from '../lib/store'
 import { dayName } from '../arbor-core/horizon.ts'
 import { confirmDialog } from '../lib/confirm'
 import { activityOf, choicesFor, type Activity, type Dial, type Phase } from '../cardio/activities'
@@ -23,18 +23,19 @@ function signal(phase: Phase | null) {
 function Settings({ a, phase, n, dials, onDial, seat }: { a: Activity; phase: Phase; n: number; dials?: Dials; onDial?: (id: string, v: number) => void; seat?: boolean }) {
   const by = new Map((a.dials ?? []).map((d) => [d.label, d])), move = (d: Dial, by: number) => onDial?.(d.id, Math.round(Math.max(d.min, Math.min(d.max, (dials?.[d.id] ?? Math.round((d.min + d.max) / 3)) + by * d.step)) * 100) / 100)
   const rows = [...settingsFor(a, phase, n, dials).map((s) => ({ ...s, d: by.get(s.label) })), ...(seat ? (a.dials ?? []).filter((d) => d.fixed).map((d) => ({ label: d.label, value: dials?.[d.id] === undefined ? '?' : dialText(d, dials[d.id]), d })) : [])]
-  return <dl className="cd-set">{rows.map((s) => <div key={s.label} className={onDial && s.d ? 'has-dial' : ''}><dt>{s.label}</dt><dd>{onDial && s.d && <button type="button" aria-label={`${s.label} down`} onClick={() => move(s.d!, -1)}>−</button>}<span>{s.value}</span>{onDial && s.d && <button type="button" aria-label={`${s.label} up`} onClick={() => move(s.d!, 1)}>+</button>}</dd></div>)}</dl>
+  return <dl className="cd-set">{rows.map((s) => <div key={s.label} className={onDial && s.d ? 'has-dial' : ''}><dt>{s.label}</dt><dd className={s.value.length > 24 ? 'long' : undefined}>{onDial && s.d && <button type="button" aria-label={`${s.label} down`} onClick={() => move(s.d!, -1)}>−</button>}<span>{s.value}</span>{onDial && s.d && <button type="button" aria-label={`${s.label} up`} onClick={() => move(s.d!, 1)}>+</button>}</dd></div>)}</dl>
 }
 
 function Ready({ onBack }: { onBack: () => void }) {
   const s = useStore(), t = cardioToday(s), [pick, setPick] = useState<string | null>(null), [swap, setSwap] = useState(false), [help, setHelp] = useState(false), [short, setShort] = useState(false), [set_, setDials] = useState<Record<string, Dials>>({})
-  const mode = short ? 'easy' : t.mode, can = choicesFor(mode, t.stage), a = can.find((x) => x.id === pick) ?? can.find((x) => x.id === t.activity) ?? can[0], check = t.check && !short && a.id === t.check.activity ? t.check : null, length = short ? 'short' : check ? 'check' : 'full'
+  const mode = short ? 'easy' : t.mode, can = choicesFor(mode, t.stage, s.cardioHome), a = can.find((x) => x.id === pick) ?? can.find((x) => x.id === t.activity) ?? can[0], check = t.check && !short && a.id === t.check.activity ? t.check : null, length = short ? 'short' : check ? 'check' : 'full'
   const n = t.notch[mode], blocks = blocksFor(mode, t.stage, a.id, n, length), work: Phase = mode === 'easy' ? 'steady' : 'hard', dials = { ...cardioDials(a.id, { ...t, mode }, s), ...check?.dials, ...set_[a.id] }, hard = blocks.filter((b) => b.phase === 'hard'), rest = blocks.find((b) => b.phase === 'rest')
   const others = can.filter((x) => x.id !== a.id), to = nextStageLine(t)
   return (
     <div className="screen cd">
       <header className="pagebar"><button type="button" className="icon-btn" onClick={onBack} aria-label="Back"><ArrowLeft size={20} strokeWidth={2.75} /></button><h1>{check ? 'Monthly check' : short ? 'Short and easy' : mode === 'easy' ? 'Easy cardio' : 'Intervals'}</h1><button type="button" className="icon-btn cd-help" onClick={() => setHelp(true)} aria-label="How this is decided"><CircleHelp size={20} strokeWidth={2.5} /></button></header>
       {t.back > 0 && <p className="hint up">You were away a while, so this starts a little easier.</p>}
+      <div className="cd-where" role="group" aria-label="Where you are">{([[false, 'Gym'], [true, 'No gym']] as const).map(([home, name]) => <button type="button" key={name} className="btn sm" aria-pressed={s.cardioHome === home} onClick={() => { setCardioHome(home); setPick(null); setDials({}) }}>{name}</button>)}</div>
       <section className="card cd-hero">
         <Scene stage={t.stage} storm={mode === 'intervals'} />
         <h2>{a.name}</h2>

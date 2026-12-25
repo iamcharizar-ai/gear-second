@@ -51,7 +51,7 @@ test('the clock: stretches add up to the plan, and every moment is in exactly on
 test('the list: every activity can be set up in every stretch it has; the unknown is shown, not lost', () => {
   assert.equal(new Set(ACTIVITIES.map((a) => a.id)).size, ACTIVITIES.length)
   for (const a of ACTIVITIES) for (const m of a.modes) for (const n of [-3, 0, 6]) for (const b of blocksFor(m, 5, a.id, n)) for (const s of a.settings(b.phase, n)) assert.ok(s.label && s.value && !/NaN|undefined/.test(s.value))
-  assert.deepEqual(choicesFor('easy', 1).map((a) => a.id), ['cycle', 'treadmill', 'cross']); assert.equal(choicesFor('intervals', 3).some((a) => a.id === 'sprint'), false); assert.equal(activityOf('rowing').name, 'rowing')
+  assert.deepEqual(choicesFor('easy', 1).map((a) => a.id), ['cycle', 'treadmill', 'cross', 'stairs', 'rope', 'room']); assert.deepEqual(choicesFor('easy', 1, true).map((a) => a.id), ['stairs', 'rope', 'room']); assert.equal(choicesFor('intervals', 3).some((a) => a.id === 'sprint'), false); assert.equal(activityOf('rowing').name, 'rowing')
 })
 test('minutes by calendar week, Monday first, the two kinds apart, over a new year', () => {
   const w = weekMinutes([done(0), done(6, { minutes: 30 }), done(7, { mode: 'intervals', minutes: 31 }), done(-1, { minutes: 9 })], day(8), 3); assert.deepEqual(w, [{ from: '2026-12-28', easy: 9, hard: 0 }, { from: '2027-01-04', easy: 50, hard: 0 }, { from: '2027-01-11', easy: 0, hard: 31 }])
@@ -92,3 +92,7 @@ test('the check leaves the seat where it is now', () => {
   const l = [0, 2, 4].map((n) => done(n, { dials: { level: 5, seat: 9 } })), a = done(6, { check: true, dials: { level: 5, seat: 9 }, km: 7 }), b = done(20, { dials: { level: 5, seat: 12 } }), c = checkDue([...l, a, b], day(40), 0); assert.equal(c.dials.level, 5); assert.equal(c.dials.seat, undefined)
 })
 test('two halves of a session are the day', () => { assert.equal(decide([done(0, { minutes: 10 })], day(0)).doneToday, null); assert.ok(decide([done(0, { minutes: 10 }), done(0, { minutes: 10, startedAt: `${day(0)}T18:00:00Z` })], day(0)).doneToday) })
+test('with no gym it is rope, room and stairs, no machine check, and on a leg day the room', () => {
+  const all = []; for (let n = 0; n < 24; n++) { const t = decide(all, day(n * 2), false, {}, true); assert.ok(['rope', 'room', 'stairs'].includes(t.activity), t.activity); assert.equal(t.check, null); all.push(done(n * 2, { activity: t.activity, mode: t.mode, stage: t.stage, planned: t.minutes, minutes: t.minutes })) }
+  assert.ok(new Set(all.map((x) => x.activity)).size === 3); assert.equal(decide([], day(0), true, {}, true).activity, 'room'); assert.equal(decide([], day(0), false, {}, true).activity, 'rope'); assert.equal(activityOf('rope').kind, 'skip')
+})

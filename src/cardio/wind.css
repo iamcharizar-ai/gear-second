@@ -47,7 +47,7 @@ html.wind-on, html.wind-on body { background: var(--sky); }
 .cd-min { font-weight: 600; } .cd-needs { font-weight: 700; }
 .cd-strip { display: flex; width: 100%; height: 16px; border-radius: 9px; overflow: hidden; gap: 2px; margin: 4px 0; } .cd-strip i { position: relative; flex-basis: 0; min-width: 3px; background: var(--p); } .cd-strip u { position: absolute; inset: 0 auto 0 0; background: rgba(11, 47, 92, 0.6); }
 .cd-steps { padding-left: 22px; display: flex; flex-direction: column; gap: 8px; } .cd-steps li::marker { font-weight: 700; color: var(--blue-w); }
-.cd-set { display: flex; flex-wrap: wrap; gap: 10px; } .cd-set div { flex: 1 1 110px; padding: 10px 14px; background: #eaf5ff; border-radius: 16px; } .cd-set dt { font-size: 14px; font-weight: 600; color: var(--ink-2); } .cd-set dd { font: italic 700 27px/1.1 var(--lean); }
+.cd-set { display: flex; flex-wrap: wrap; gap: 10px; } .cd-set div { min-width: 0; flex: 1 1 110px; padding: 10px 14px; background: #eaf5ff; border-radius: 16px; } .cd-set dt { font-size: 14px; font-weight: 600; color: var(--ink-2); } .cd-set dd { font: italic 700 27px/1.1 var(--lean); } .cd-set dd.long { font-size: 20px; line-height: 1.25; }
 .wind .cd-stop { text-align: center; color: var(--ink-2); }
 .wind .cd-now { background: var(--p); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; transition: background 400ms; } .wind .cd-now h2 { font-size: 34px; } .cd-now .cd-set { width: 100%; } .cd-now .cd-set div { background: rgba(255, 255, 255, 0.82); }
 .cd-clock { font: italic 700 clamp(104px, 38vw, 168px)/0.9 var(--lean); } .cd-feel { font-weight: 600; min-height: 2.8em; }
@@ -60,6 +60,7 @@ html.wind-on, html.wind-on body { background: var(--sky); }
 .sw-note { color: var(--ink-2); font-size: 15px; padding: 0 6px; }
 .sw-may { display: flex; align-items: baseline; gap: 10px; min-height: 48px; padding: 6px; text-align: left; } .sw-may span { color: var(--ink-2); white-space: nowrap; font-size: 14px; } .sw-may b { font-weight: 700; color: var(--blue-w); }
 .wind .routes { padding: 0; } .wind .route + .route { border-top: 1px solid var(--grid); } .wind .route-top em { font: italic 700 20px/1.1 var(--lean); } .wind .route-in ol li::before { border: 0; background: #b3d5f2; } .wind .route-in ol .past::before { background: var(--blue-w); } .wind .aim-card input { border: 0; border-radius: 14px; background: #eaf5ff; }
-.cd-alts { display: flex; flex-wrap: wrap; gap: 10px; } .cd-alts [aria-pressed=true] { background: var(--deep); color: #fff; }
+.cd-where { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; } .wind .cd-where .btn[aria-pressed=true], .wind .cd-alts .btn[aria-pressed=true] { background: var(--deep); color: #fff; }
+.cd-alts { display: flex; flex-wrap: wrap; gap: 10px; }
 .cd-set .has-dial { flex: 1 1 150px; } .cd-set .has-dial dd { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .cd-set dd button { width: 44px; height: 44px; border-radius: 50%; background: #fff; font: 700 24px/1 var(--font); color: var(--blue-w); } .cd-set dd button:active { transform: scale(0.94); } .cd-set dd span { white-space: nowrap; }
 .wind .cd-km { display: flex; align-items: center; gap: 14px; } .cd-km span { flex: 1; display: flex; flex-direction: column; } .cd-km small { color: var(--ink-2); } .cd-km input { width: 104px; min-height: 54px; text-align: center; border: 0; border-radius: 16px; background: #eaf5ff; font: italic 700 27px/1 var(--lean); }

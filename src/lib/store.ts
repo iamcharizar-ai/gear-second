@@ -34,6 +34,7 @@ const K = {
   cardio: 'gear2.cardio.v1',
   cardioActive: 'gear2.cardioactive.v1',
   band: 'gear2.band.v1',
+  place: 'gear2.cardioPlace.v1',
   tape: 'gear2.tape.v1',
 } as const
 
@@ -44,6 +45,8 @@ export interface State {
   custom: Exercise[]
   cardio: CardioSession[] // newest first
   cardioActive: ActiveCardio | null
+  /** whether there is no gym for cardio just now; kept on this device */
+  cardioHome: boolean
   /** Arbor skill progress + today's plan, folded from the ledger */
   arbor: Training
   /** a day's cardio as Google Health has it, for the last few weeks: context, never a session of ours */
@@ -96,6 +99,7 @@ function load(): State {
     cardioActive: read<ActiveCardio | null>(K.cardioActive, null),
     arbor: asArbor(read<unknown>(K.arbor, null)),
     band: read<State['band']>(K.band, {}),
+    cardioHome: read<boolean>(K.place, false) === true,
     tape: read<TapeState>(K.tape, {}),
   }
 }
@@ -129,6 +133,7 @@ function set(patch: Partial<State>) {
   if ('cardioActive' in patch) write(K.cardioActive, state.cardioActive)
   if ('arbor' in patch) write(K.arbor, state.arbor)
   if ('band' in patch) write(K.band, state.band)
+  if ('cardioHome' in patch) write(K.place, state.cardioHome)
   if ('tape' in patch) write(K.tape, state.tape)
   emit()
 }
@@ -452,7 +457,7 @@ export function legDay(s: State = state): boolean {
   if (done.length) return done.some((w) => isLegs(w.exercises.map((e) => e.exerciseId), s))
   return isLegs((todaysRoutine(s)?.items ?? []).map((i) => i.exerciseId), s)
 }
-export const cardioToday = (s: State = state): Today => decide(s.cardio, practiceDate(), legDay(s), s.band)
+export const cardioToday = (s: State = state): Today => decide(s.cardio, practiceDate(), legDay(s), s.band, s.cardioHome)
 export const cardioBlocks = (a: ActiveCardio) => blocksFor(a.mode, a.stage, a.activity, a.notch, a.length)
 /** What to set a machine to today, as it was left. */
 export const cardioDials = (activity: string, t: Pick<Today, 'mode' | 'notch'>, s: State = state): Dials => dialsFor(s.cardio, activityOf(activity), t.mode, t.notch[t.mode], practiceDate())
@@ -479,6 +484,7 @@ export function setCardioDial(id: string, v: number) {
   if (state.cardioActive) set({ cardioActive: { ...state.cardioActive, dials: { ...state.cardioActive.dials, [id]: v } } })
 }
 export const discardCardio = () => set({ cardioActive: null })
+export const setCardioHome = (on: boolean) => set({ cardioHome: on })
 export function logCardio(feel: Feel, km?: number): CardioSession | null {
   const a = state.cardioActive
   if (!a) return null
@@ -492,7 +498,7 @@ export function logCardio(feel: Feel, km?: number): CardioSession | null {
   set({ cardio: newestCardio([c, ...state.cardio]), cardioActive: null })
   publishCardio(c)
   // two halves make a day: the parts so far, told again under the same ids as the cardio they turned out to be
-  if (!enough(c) && decide(state.cardio, c.day).doneToday) for (const x of state.cardio) if (x.day === c.day && !enough(x) && x.minutes < REAL_MIN) publishCardio(x, true)
+  if (!enough(c) && decide(state.cardio, c.day, false, {}, state.cardioHome).doneToday) for (const x of state.cardio) if (x.day === c.day && !enough(x) && x.minutes < REAL_MIN) publishCardio(x, true)
   return c
 }
 export function deleteCardio(id: string) {

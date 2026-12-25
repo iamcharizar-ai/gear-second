@@ -48,6 +48,8 @@ Built as a lean, one-person replacement for the core loop of big workout apps: *
 - `src/screens/Cardio.tsx`: set-up, the timer (it survives a closed tab), how it felt.
 - `src/cardio/route.ts`: the way to the review date: the stage, and the same session on the same machine once a month.
 
+**With no gym**, the set-up screen has a Gym / No gym choice, remembered on the device: skipping rope, a no-kit room session and stairs, taking turns, with the room on leg days. The monthly check needs a machine that shows distance, so it waits for the gym.
+
 **A session cut short** (under 80% of the plan and under 15 minutes) is kept as `cardio_part`: it counts towards the week for the share that was done, does not move the stage, leaves the day open, and does not tick Life OS. When the rest is done later that day, the parts together are the day's cardio. A **short session** (12 minutes) is there for a tight day. The **monthly check** is an easy 20 minutes on the same machine at the same settings; the distance is the result. Each machine remembers what it was last set to. Minutes the band saw elsewhere are read as context, are never added to the plan twice, and never move a stage.
 
 The numbers are starting guesses for a beginner, not measurements: the talk test on the screen is the gauge.
